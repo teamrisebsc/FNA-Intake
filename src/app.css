@@ -48,6 +48,7 @@ a{color:var(--tea);font-weight:600}
 .who-chip b{color:var(--ink);font-weight:600}
 .save-dot{width:7px;height:7px;border-radius:50%;background:var(--tea2);flex:none;transition:background .3s}
 .save-dot.busy{background:var(--gry)}
+.save-btn.ok{color:var(--tea);background:rgba(26,136,146,.08)}
 .top .grow{flex:1}
 .btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:11px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600;font-size:13px;color:var(--ink);transition:background .2s,border-color .2s,transform .15s,box-shadow .2s;white-space:nowrap}
 .btn:hover{border-color:var(--line2);box-shadow:0 8px 18px -12px rgba(14,58,64,.45)}

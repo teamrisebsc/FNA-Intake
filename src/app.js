@@ -44,6 +44,22 @@
     clearTimeout(saveT);
     saveT = setTimeout(flush, 350);
   }
+  // Save button / Ctrl+S, plus an auto-save every 2 minutes (each change is also saved as you type)
+  const hasAnswers = () => Object.keys(S).some((k) => !k.startsWith('_') && S[k] !== '' && S[k] != null && !['DATE', 'TRAINEE'].includes(k));
+  let saveLblT;
+  function saveNow(auto) {
+    if (!hasAnswers() && !DB.clients[CUR]) { if (!auto) savedMsg('Nothing yet'); return; }
+    dirty = true; flush();
+    const t = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    $('#saveBtn').title = `${auto ? 'Auto-saved' : 'Saved'} at ${t} on this device. Click (or Ctrl/Cmd + S) to save now; auto-saves every 2 minutes.`;
+    savedMsg(`${auto ? 'Auto-saved' : 'Saved'} ${t}`);
+  }
+  function savedMsg(txt) {
+    const b = $('#saveBtn'), l = $('#saveLbl');
+    l.textContent = txt; b.classList.add('ok');
+    clearTimeout(saveLblT); saveLblT = setTimeout(() => { l.textContent = 'Save'; b.classList.remove('ok'); }, 4000);
+  }
+  setInterval(() => { if (!document.hidden) saveNow(true); }, 2 * 60 * 1000);
   // save right away when the page is hidden or closed (switching apps on a phone)
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
@@ -941,6 +957,7 @@
   /* ---------- keys ---------- */
   document.addEventListener('keydown', (e) => {
     const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveNow(false); return; }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#pal').classList.contains('on') ? palClose() : palOpen(); return; }
     if (e.altKey && e.code === 'KeyS') { e.preventDefault(); setSpeaker(speaker === 'p' ? 's' : 'p'); return; }
     if (e.altKey && e.code === 'KeyN') { e.preventDefault(); padOpen(!padOn()); return; }
@@ -991,6 +1008,7 @@
     window.location.href = `../fna-report/index.html?intake=${encodeURIComponent(CUR)}`;
   });
   $('#newBtn').addEventListener('click', newClient);
+  $('#saveBtn').addEventListener('click', () => saveNow(false));
   $('#padBtn').addEventListener('click', () => padOpen(!padOn()));
   $('#padX').addEventListener('click', () => padOpen(false));
   $('#padGo').addEventListener('click', () => { padOpen(false); jump(NOTE); });
