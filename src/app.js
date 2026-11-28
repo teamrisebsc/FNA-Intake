@@ -44,14 +44,14 @@
     clearTimeout(saveT);
     saveT = setTimeout(flush, 350);
   }
-  // Save button / Ctrl+S, plus an auto-save every 2 minutes (each change is also saved as you type)
+  // Save button / Ctrl+S: each change already saves as you type; this just confirms it
   const hasAnswers = () => Object.keys(S).some((k) => !k.startsWith('_') && S[k] !== '' && S[k] != null && !['DATE', 'TRAINEE'].includes(k));
   let saveLblT;
   function saveNow(auto) {
     if (!hasAnswers() && !DB.clients[CUR]) { if (!auto) savedMsg('Nothing yet'); return; }
     dirty = true; flush();
     const t = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    $('#saveBtn').title = `${auto ? 'Auto-saved' : 'Saved'} at ${t} on this device. Click (or Ctrl/Cmd + S) to save now; auto-saves every 2 minutes.`;
+    $('#saveBtn').title = `${auto ? 'Auto-saved' : 'Saved'} at ${t} on this device. Every change saves as you type.`;
     savedMsg(`${auto ? 'Auto-saved' : 'Saved'} ${t}`);
   }
   function savedMsg(txt) {
@@ -59,7 +59,6 @@
     l.textContent = txt; b.classList.add('ok');
     clearTimeout(saveLblT); saveLblT = setTimeout(() => { l.textContent = 'Save'; b.classList.remove('ok'); }, 4000);
   }
-  setInterval(() => { if (!document.hidden) saveNow(true); }, 2 * 60 * 1000);
   // save right away when the page is hidden or closed (switching apps on a phone)
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
