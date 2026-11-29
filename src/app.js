@@ -303,9 +303,9 @@
           <div style="height:10px"></div>
           ${Q('Do you take any prescription medication or have any diagnoses?', '(If yes, get med list and year diagnosed)')}
           ${inp(sp(F.PRO.meds[0], w), { area: true, rows: 2, who: w, reg: 'Medications and diagnoses' })}
-          <div style="margin-top:6px">${yn(sp(F.PRO.smoke[0], w), '&ldquo;Do you smoke?&rdquo;', w)}<div class="yesmore" data-yesmore="${esc(sp(F.PRO.smoke[0], w))}" hidden>${inp('_smokeNote' + w, { label: 'Details', who: w, reg: 'Smoking details', ph: 'What they smoke, how often, when they started or quit' })}</div>${yn(sp(F.PRO.dui[0], w), '&ldquo;Any DUIs in the past 5 years?&rdquo;', w)}<div class="yesmore" data-yesmore="${esc(sp(F.PRO.dui[0], w))}" hidden>${inp('_duiNote' + w, { label: 'Details', who: w, reg: 'DUI details', ph: 'How many, what year, anything still open' })}</div></div>
+          <div style="margin-top:6px">${yn(sp(F.PRO.smoke[0], w), '&ldquo;Do you smoke?&rdquo;', w)}<div class="yesmore" data-yesmore="${esc(sp(F.PRO.smoke[0], w))}" hidden><div class="fld quitfld"><label>Last time they used any nicotine (cigarettes, vapes, pouches, gum)</label>${seg('_quit' + w, [['0', 'Still uses'], ['1', '1 to 2 yrs ago'], ['2', '2 to 3 yrs'], ['3', '3 to 5 yrs'], ['5', '5+ yrs']], { reg: 'Last nicotine use', who: w })}</div>${inp('_smokeNote' + w, { label: 'Details', who: w, reg: 'Smoking details', ph: 'What they smoke, how often, when they started or quit' })}</div>${yn(sp(F.PRO.dui[0], w), '&ldquo;Any DUIs in the past 5 years?&rdquo;', w)}<div class="yesmore" data-yesmore="${esc(sp(F.PRO.dui[0], w))}" hidden>${inp('_duiNote' + w, { label: 'Details', who: w, reg: 'DUI details', ph: 'How many, what year, anything still open' })}</div>${yn('_famHx' + w, '&ldquo;Did a parent or sibling pass away from heart disease or cancer before age 60?&rdquo;', w)}</div>
           <div class="hw" style="margin-top:8px">${inp(sp(F.PRO.ft, w), { label: 'Ft', type: 'num', who: w, reg: 'Height feet' })}${inp(sp(F.PRO.inch, w), { label: 'In', type: 'num', who: w, reg: 'Height inches' })}${inp(sp(F.PRO.wt, w), { label: 'Weight (lbs)', type: 'num', who: w, reg: 'Weight' })}</div>
-          <div class="uw" data-noring><span class="tip">Underwriting guide</span>${seg('_uw' + w, Object.keys(F.UW_GUIDES).map((k) => [k, k]))}<span class="tip" data-uw="${w}"></span></div>
+          <div class="uw" data-noring><span class="tip">Preliminary risk class</span><div class="uwbtns" data-uwbtns="${w}"></div><div class="uwpanel" data-uwpanel="${w}" hidden></div></div>
           <div style="margin-top:6px">${yn(sp(F.PRO.ltc[0], w), '&ldquo;Do you have Long-Term Care protection?&rdquo;', w)}</div>
           <div class="grid g2">${inp(sp(F.PRO.ltcCov, w), { label: 'Coverage amount', type: 'money', who: w, reg: 'LTC coverage' })}${inp(sp(F.PRO.ltcPrem, w), { label: 'Premium per month', type: 'money', who: w, reg: 'LTC monthly cost' })}</div>
         `))),
@@ -437,6 +437,44 @@
       <div class="tzside you"><div class="k">Your time</div><div class="t">${fmt(mine)}</div><div class="s">${esc(myName(at))}${same ? ' &middot; same clock' : ''}</div></div>`;
   }
 
+  /* ---------- preliminary risk class (rules in uw.js) ---------- */
+  const UWOPEN = { p: '', s: '' };
+  const UWCARS = [['nw', 'Nationwide'], ['ta', 'Transamerica'], ['pl', 'Pacific Life']];
+  function uwInput(w) {
+    const P = F.PEOPLE[w === 'p' ? 0 : 1];
+    return {
+      age: F.num(S[P.age]) || F.num(F.ageFrom(S[P.dob[0]])),
+      ft: S[sp(F.PRO.ft, w)], inch: S[sp(F.PRO.inch, w)], wt: F.num(S[sp(F.PRO.wt, w)]),
+      meds: [S[sp(F.PRO.meds[0], w)], S[sp(F.PRO.meds[1], w)]].filter(Boolean).join(' '),
+      smoke: S[sp(F.PRO.smoke[0], w)] || '', quit: S['_quit' + w] || '', dui: S[sp(F.PRO.dui[0], w)] || '', fam: S['_famHx' + w] || '',
+    };
+  }
+  function uwDraw(w) {
+    const box = $(`[data-uwbtns="${w}"]`), panel = $(`[data-uwpanel="${w}"]`); if (!box || !window.UW) return;
+    const r = window.UW.estimate(uwInput(w)), open = UWOPEN[w];
+    box.innerHTML = UWCARS.map(([c, n]) => {
+      const k = r.ready && r.carriers[c];
+      const tag = k ? `<span class="uwcls t-${k.tone}">${esc(k.short)}</span>` : '';
+      return `<button type="button" class="uwbtn ${open === c ? 'on' : ''}" data-uwc="${c}" aria-expanded="${open === c}">${n}${tag}<span class="chev" aria-hidden="true"></span></button>`;
+    }).join('');
+    panel.hidden = !open;
+    if (!open) { panel.innerHTML = ''; return; }
+    if (!r.ready) { panel.innerHTML = '<p class="uwwhy">Add height and weight and the class shows up here.</p>'; return; }
+    const k = r.carriers[open], guide = F.UW_GUIDES[k.name];
+    const pill = (cls, t) => `<span class="uwpill t-${t}">${esc(cls)}</span>`;
+    const prods = k.products ? k.products.map((p) => `<div class="uwprod"><span>${esc(p.n)}</span>${pill(p.cls, p.tone)}</div>`).join('') : `<div class="uwprod"><span>${open === 'nw' ? 'All products except Whole Life' : 'Best possible class'}</span>${pill(k.cls, k.tone)}</div>`;
+    const termAmt = F.num(S[sp(F.PRO.outside, w)]);
+    const tip = open === 'nw' && /term/i.test(String(S[sp(F.PRO.type, w)] || '')) && termAmt
+      ? `<p class="uwwhy uwtip">They already have $${F.fmt(termAmt)} of term. Nationwide Term + Perm can turn up to that amount into permanent coverage with no new medical, if the term is under 3 years old and was issued Preferred or Standard, not rated.</p>` : '';
+    panel.innerHTML = `${prods}
+      <p class="uwwhy">${k.why.map(esc).join(' ')}</p>
+      ${k.up.length ? `<div class="uwup"><b>To move up a class</b>${k.up.map(esc).join('<br>')}</div>` : ''}
+      ${tip}
+      ${r.ask.length ? `<div class="uwask"><div class="l">Still need to ask</div>${r.ask.map((a) => `<span>${esc(a)}</span>`).join('')}</div>` : ''}
+      <div class="uwfoot"><span>${esc(k.edition)}</span>${guide ? `<a href="${esc(guide)}" target="_blank" rel="noopener">Open guide</a>` : ''}</div>
+      <p class="uwfine">Preliminary only. The underwriter makes the final call.</p>`;
+  }
+
   /* ---------- state to screen ---------- */
   function paint(keys) {
     const all = !keys;
@@ -491,12 +529,8 @@
       const nShow = Math.min(XP.length, Math.max(used, S['_planShow' + w] || 0));
       XP.forEach((x, i) => { const el = $(`[data-plan="${w}${i}"]`); if (el) el.hidden = i >= nShow; });
       const pb = $(`[data-plan-add="${w}"]`); if (pb) pb.closest('.depfoot').hidden = nShow >= XP.length;
-      // underwriting guide for the carrier they pick (Nationwide until they pick)
-      const car = S['_uw' + w] || 'Nationwide', url = F.UW_GUIDES[car];
-      $$(`[data-seg="_uw${w}"] button`).forEach((b) => b.classList.toggle('on', b.dataset.v === car));
-      const ug = $(`[data-uw="${w}"]`);
-      // no link line: the carrier button opens its guide; a carrier with no guide yet says so
-      if (ug) ug.textContent = url ? '' : `${car} guide not added yet`;
+      // preliminary risk class per carrier (buttons show the class, tap one to drop down why)
+      uwDraw(w);
       // highlight the pay row they use
       const f = S[sp(F.INC.freq[0], w)];
       $$(`.col-${w} [data-pay]`).forEach((r) => { r.classList.toggle('hot', r.dataset.pay === f); r.classList.toggle('dim', !!f && r.dataset.pay !== f && !F.num(S[sp({ b: F.INC.biw, s: F.INC.semi, w: F.INC.week, m: F.INC.month }[r.dataset.pay], w)])); });
@@ -729,9 +763,9 @@
   });
   document.addEventListener('focusin', (e) => { const col = e.target.closest && e.target.closest('.col'); if (col) setSpeaker(col.dataset.w, true); });
   document.addEventListener('click', (e) => {
-    // tapping a carrier opens its underwriting guide in a new tab
-    const uwb = e.target.closest('[data-seg^="_uw"] button');
-    if (uwb && F.UW_GUIDES[uwb.dataset.v]) window.open(F.UW_GUIDES[uwb.dataset.v], '_blank', 'noopener');
+    // tapping a carrier drops down its risk class details; tapping it again closes them
+    const uwb = e.target.closest('[data-uwc]');
+    if (uwb) { const w = uwb.closest('[data-uwbtns]').dataset.uwbtns, c = uwb.dataset.uwc; UWOPEN[w] = UWOPEN[w] === c ? '' : c; uwDraw(w); return; }
     const rm = e.target.closest('[data-rm]');
     if (rm) { removeLine(rm.dataset.rm, rm.dataset.rmw, +rm.dataset.i); return; }
     const ia = e.target.closest('[data-intro-add]');

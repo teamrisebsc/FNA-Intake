@@ -87,7 +87,8 @@
   /* Old retirement accounts 3 to 6 have no box on the paper form. App-only keys,
      they count toward "Saved for retirement" and print on the Notes lines. */
   const EXTRA_OLD = Object.fromEntries(['p', 's'].map((w) => [w, [3, 4, 5, 6].map((n) => ({ n, emp: `_old${n}${w} emp`, bal: `_old${n}${w} bal` }))]));
-  /* Underwriting guides by carrier. Add a carrier = add a line. Empty link = "not added yet". */
+  /* Underwriting guide links by carrier ("Open guide" in each risk class dropdown). Empty = no link.
+     The class rules themselves live in uw.js. */
   const UW_GUIDES = {
     Nationwide: 'https://drive.google.com/file/d/1HGRhQduKuMan6nqsaZAaVSwS1rFoeIX6/view?usp=drive_link',
     Transamerica: '',
@@ -361,6 +362,8 @@
       const who = T(PEOPLE[w === 'p' ? 0 : 1].name).split(' ')[0] || (w === 'p' ? 'Prospect' : 'Spouse');
       if (st[sp(PRO.smoke[0], w)] === 'Y' && T('_smokeNote' + w)) spill.push(`${who} smoking: ${T('_smokeNote' + w)}`);
       if (st[sp(PRO.dui[0], w)] === 'Y' && T('_duiNote' + w)) spill.push(`${who} DUI: ${T('_duiNote' + w)}`);
+      { const q = { 0: 'still uses or used in the last year', 1: 'quit 1 to 2 years ago', 2: 'quit 2 to 3 years ago', 3: 'quit 3 to 5 years ago', 5: 'quit 5+ years ago' }[st['_quit' + w]]; if (st[sp(PRO.smoke[0], w)] === 'Y' && q) spill.push(`${who} nicotine: ${q}`); }
+      if (st['_famHx' + w] === 'Y') spill.push(`${who} family history: parent or sibling died of heart disease or cancer before 60`);
     }
     if (st[EXP.right[0]] === 'N' && num(st._leftThink)) spill.push(`They think about $${fmt(num(st._leftThink))} is left over each month`);
     if (st._growing === 'same') spill.push('Bank account is staying the same each month');

@@ -58,6 +58,7 @@ def main():
         "PDFLIB": PDFLIB.read_text(),
         "PDF": base64.b64encode(template_bytes()).decode(),
         "SCHEMA": (SRC / "schema.js").read_text(),
+        "UW": (SRC / "uw.js").read_text(),
         "FILL": (SRC / "fill.js").read_text(),
         "CAPTURE": (SRC / "capture.js").read_text(),
         "MODEL": (SRC / "model.js").read_text(),
