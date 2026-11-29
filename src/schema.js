@@ -91,8 +91,8 @@
      The class rules themselves live in uw.js. */
   const UW_GUIDES = {
     Nationwide: 'https://drive.google.com/file/d/1HGRhQduKuMan6nqsaZAaVSwS1rFoeIX6/view?usp=drive_link',
-    Transamerica: '',
-    'Pacific Life': '',
+    Transamerica: 'guides/Transamerica-Underwriting-Guide-3422452R6-08-25.pdf',
+    'Pacific Life': 'guides/Pacific-Life-Underwriting-Guide-PLF4249-01-11-25.pdf',
   };
 
   const GOALS = [
