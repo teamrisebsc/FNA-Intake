@@ -923,7 +923,8 @@
   /* ---------- PDF ---------- */
   let TEMPLATE = null;
   const tpl = () => { if (!TEMPLATE) { const b = atob(window.__FNA_PDF__); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); TEMPLATE = u; } return TEMPLATE; };
-  const fileName = () => { const n = (S.PROSPECT || 'Client').trim().split(/\s+/); const last = n.length > 1 ? n[n.length - 1] + ', ' + n.slice(0, -1).join(' ') : n[0]; const d = (S.DATE || today()).split('/'); return `FNA Intake - ${last} - ${d[2]}-${d[0]}-${d[1]}.pdf`; };
+  // "First Last - FNA Intake.pdf" (characters Windows/Mac won't allow in file names are dropped)
+  const fileName = (kind = 'FNA Intake') => { const n = (S.PROSPECT || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().replace(/\s+/g, ' ') || 'Client'; return `${n} - ${kind}.pdf`; };
   async function makePdf() {
     const spec = F.toPdfSpec(S, hasSpouse());
     const out = await FNAPdf.fillPdf(PDFLib, tpl(), spec);
@@ -994,7 +995,7 @@
     try {
       const out = await FNAEntry.makeEntryPdf(PDFLib, S, hasSpouse());
       const url = URL.createObjectURL(new Blob([out], { type: 'application/pdf' }));
-      const a = document.createElement('a'); a.href = url; a.download = fileName().replace(/^FNA Intake/, 'MyWFG Entry'); document.body.appendChild(a); a.click(); a.remove();
+      const a = document.createElement('a'); a.href = url; a.download = fileName('MyWFG Entry'); document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (err) { alert('Could not build the MyWFG sheet: ' + err.message); console.error(err); }
     btn.innerHTML = old; btn.disabled = false;
