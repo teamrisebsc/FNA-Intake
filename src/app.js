@@ -476,8 +476,6 @@
     return { at: wallTime(+m[3], +m[1], +m[2], (h % 12) + (ap === 'PM' ? 12 : 0), mi, tz), tz, zone };
   }
   const me = () => Object.assign({ name: '', phone: '', link: '' }, DB.me || {});
-  // the budget worksheet the script in section 08 promises to email
-  const WORKSHEET = 'https://www.dropbox.com/scl/fi/r2bwfwv4uogyyjiwjuk8h/Budget-Worksheet.xlsx?rlkey=xb7ufw8avuu5gfcx2ev2yk3ln&st=m666l90a&dl=0';
   // lines in Notes (the Notes button and section 10 are the same box) about following up or sending them something
   const FU = /\b(send|sending|email|e-mail|mail|follow[- ]?up|f\/u|get back|look into|check on|forward|share|info|information|worksheet|link|quote|illustration|remind|text (him|her|them)|call (him|her|them|back)|enviar|mandar|correo|seguimiento|informaci[oó]n)\b/i;
   function followUps() {
@@ -513,7 +511,6 @@
         lines.push(`El siguiente paso es una reunión corta donde ${two ? 'les' : 'le'} explico su análisis financiero y las opciones que van con sus metas.`);
         lines.push('', link ? `${two ? 'Elijan' : 'Elija'} el horario que mejor ${two ? 'les' : 'le'} funcione aquí: ${link}` : `${two ? 'Respóndanme' : 'Respóndame'} con un día y una hora que ${two ? 'les' : 'le'} funcione, y yo lo agendo.`);
       }
-      lines.push('', `Aquí está la hoja de presupuesto que ${two ? 'les' : 'le'} mencioné. Si la ${two ? 'pueden' : 'puede'} llenar antes de vernos, la incluyo en su análisis: ${WORKSHEET}`);
       if (fu.length) lines.push('', 'También quedé en darle seguimiento a:', ...fu.map((l) => `- ${l}`));
       lines.push('', 'Saludos,'); if (sign) lines.push(sign);
       body = lines.join('\n');
@@ -527,7 +524,6 @@
         lines.push('The next step is a short meeting where I walk you through your financial analysis and the options that fit your goals.');
         lines.push('', link ? `Pick a time that works for you here: ${link}` : 'Reply with a day and time that works for you, and I will set it up.');
       }
-      lines.push('', `Here is the budget worksheet I mentioned. If you can fill it out before we meet, I will include it in your analysis: ${WORKSHEET}`);
       if (fu.length) lines.push('', 'I also said I would follow up on:', ...fu.map((l) => `- ${l}`));
       lines.push('', 'Talk soon,'); if (sign) lines.push(sign);
       body = lines.join('\n');
