@@ -63,6 +63,7 @@ def main():
         "CAPTURE": (SRC / "capture.js").read_text(),
         "MODEL": (SRC / "model.js").read_text(),
         "ENTRY": (SRC / "entry.js").read_text(),
+        "FOLLOW": (SRC / "followup.js").read_text(),
         "I18N": (SRC / "i18n.js").read_text(),
         "APP": (SRC / "app.js").read_text(),
     }

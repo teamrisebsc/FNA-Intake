@@ -477,7 +477,7 @@
   }
   const me = () => Object.assign({ name: '', phone: '', link: '' }, DB.me || {});
   // lines in Notes (the Notes button and section 10 are the same box) about following up or sending them something
-  const FU = /\b(send|sending|email|e-mail|mail|follow[- ]?up|f\/u|get back|look into|check on|forward|share|info|information|worksheet|link|quote|illustration|remind|text (him|her|them)|call (him|her|them|back)|enviar|mandar|correo|seguimiento|informaci[oó]n)\b/i;
+  const FU = /\b(send|sending|email|e-mail|mail|follow[- ]?up|f\/u|get back|look into|check on|forward|share|info|information|worksheet|link|quote|illustration|remind|text (him|her|them)|call (him|her|them|back)|(get|grab|collect|need) (their|his|her)|ask (them|him|her|for)|have (them|him|her)|(they|he|she) needs? to|paystub|statement|enviar|mandar|correo|seguimiento|informaci[oó]n)\b/i;
   function followUps() {
     const txt = String(S[F.NOTES[0]] || '');
     const seen = new Set();
@@ -524,7 +524,12 @@
         lines.push('The next step is a short meeting where I walk you through your financial analysis and the options that fit your goals.');
         lines.push('', link ? `Pick a time that works for you here: ${link}` : 'Reply with a day and time that works for you, and I will set it up.');
       }
-      if (fu.length) lines.push('', 'I also said I would follow up on:', ...fu.map((l) => `- ${l}`));
+      if (fu.length) {
+        // the notes, reworded for the client (followup.js): what I will do, what I need from them
+        const r = window.FNAFollow.rewrite(fu);
+        if (r.me.length) lines.push('', 'Here is what I said I would do:', ...r.me.map((l) => `- ${l}`));
+        if (r.you.length) lines.push('', r.me.length ? 'And what I need from you:' : 'Here is what I need from you:', ...r.you.map((l) => `- ${l}`));
+      }
       lines.push('', 'Talk soon,'); if (sign) lines.push(sign);
       body = lines.join('\n');
     }
@@ -540,7 +545,7 @@
     for (const [k, v] of [['subj', m.subj], ['body', m.body]]) { const el = $(`[data-mail="${k}"]`, card); if (document.activeElement !== el && el.value !== v) { el.value = v; if (k === 'body') grow(el); } }
     $$('[data-me]', card).forEach((el) => { if (document.activeElement !== el) el.value = M[el.dataset.me] || (el.dataset.me === 'name' ? String(S.TRAINEE || '').trim() : ''); });
     $('[data-mail-reset]', card).hidden = S._mailSubj == null && S._mailBody == null;
-    { const n = followUps().length, el = $('[data-mail-fu]', card); el.hidden = !n; el.textContent = n === 1 ? '1 follow-up line from your Notes is in the message.' : `${n} follow-up lines from your Notes are in the message.`; }
+    { const n = followUps().length, el = $('[data-mail-fu]', card); el.hidden = !n; el.textContent = n === 1 ? '1 follow-up line from your Notes is in the message, reworded for the client.' : `${n} follow-up lines from your Notes are in the message, reworded for the client.`; }
   }
   function mailSend(how) {
     const m = mailNow(), enc = encodeURIComponent;
