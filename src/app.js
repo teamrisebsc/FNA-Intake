@@ -245,7 +245,8 @@
           ${cell('Balance', inp(r.bal, { type: 'money', reg: `${nm} balance` }))}${cell('Interest rate', inp(r.rate, { type: 'pct', reg: `${nm} interest rate` }))}${cell('Per month', inp(r.pay, { type: 'money', reg: `${nm} monthly payment` }))}</div>`; }).join('')}
         </div>
         <div class="depfoot" style="margin-left:0"><button type="button" class="btn sm ghost" id="debtAdd">+ Add another debt</button><span class="tip" style="margin-left:10px">Debts past the 6 lines on the paper print in Notes.</span></div>
-        <div class="foot"><div class="m"><span>Total debt</span><b data-m="debtAll"></b></div><div class="m"><span>Debts besides the mortgage</span><b data-c="Text6"></b></div><div class="m"><span>Monthly payments</span><b data-m="debtPay"></b></div></div>`)),
+        <div class="foot"><div class="m"><span>Total debt</span><b data-m="debtAll"></b></div><div class="m"><span>Debts besides the mortgage</span><b data-c="Text6"></b></div><div class="m"><span>Monthly payments</span><b data-m="debtPay"></b></div></div>
+        <a class="resource" href="https://extension.usu.edu/powerpay/" target="_blank" rel="noopener"><b>Lots of debt?</b> PowerPay (Utah State University, free) builds a step by step payoff plan. <span>extension.usu.edu/powerpay &#8599;</span></a>`)),
 
       S_('income', 'Income', () => section('income', '06', 'Income', 'Take home <em>pay</em>', `
         ${say('How often do you get paid? After they take out taxes and retirement contributions, what do you take home each paycheck?', true)}
