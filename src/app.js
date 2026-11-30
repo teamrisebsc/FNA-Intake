@@ -372,6 +372,7 @@
         <div class="mailcard" data-mailcard>
           <h3>Email them</h3>
           <p class="tip">You can change anything in the message before you send it.</p>
+          <p class="tip mailfu" data-mail-fu hidden></p>
           <div class="mailto"><span class="k">To</span><b data-mail-to></b><button type="button" class="btn sm ghost" data-mail-goto hidden>Go to email</button></div>
           <div class="fld"><label>Subject</label><div class="in"><input data-mail="subj" autocomplete="off" spellcheck="true" aria-label="Subject"></div></div>
           <div class="fld"><label>Message</label><div class="in"><textarea data-mail="body" rows="11" spellcheck="true" aria-label="Message"></textarea></div></div>
@@ -475,13 +476,25 @@
     return { at: wallTime(+m[3], +m[1], +m[2], (h % 12) + (ap === 'PM' ? 12 : 0), mi, tz), tz, zone };
   }
   const me = () => Object.assign({ name: '', phone: '', link: '' }, DB.me || {});
+  // the budget worksheet the script in section 08 promises to email
+  const WORKSHEET = 'https://www.dropbox.com/scl/fi/r2bwfwv4uogyyjiwjuk8h/Budget-Worksheet.xlsx?rlkey=xb7ufw8avuu5gfcx2ev2yk3ln&st=m666l90a&dl=0';
+  // lines in Notes (the Notes button and section 10 are the same box) about following up or sending them something
+  const FU = /\b(send|sending|email|e-mail|mail|follow[- ]?up|f\/u|get back|look into|check on|forward|share|info|information|worksheet|link|quote|illustration|remind|text (him|her|them)|call (him|her|them|back)|enviar|mandar|correo|seguimiento|informaci[oó]n)\b/i;
+  function followUps() {
+    const txt = String(S[F.NOTES[0]] || '');
+    const seen = new Set();
+    return txt.split(/\n+|;\s*|(?<=[.!?])\s+/).map((l) => l.replace(/^[\s\-*•·]+/, '').trim()).filter((l) => {
+      if (!l || !FU.test(l)) return false;
+      const k = l.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true;
+    });
+  }
   function mailDraft() {
     const es = S._lang === 'es', loc = es ? 'es-US' : 'en-US';
     const first = (k) => String(S[k] || '').trim().split(/\s+/)[0];
     const p = first('PROSPECT'), s2 = hasSpouse() ? first('Spouse Name') : '', two = !!(p && s2);
     const hi = p ? (two ? `${p} ${es ? 'y' : 'and'} ${s2}` : p) : '';
     const M = me(), name = M.name || String(S.TRAINEE || '').trim(), link = String(M.link || '').trim();
-    const mt = meetAt();
+    const mt = meetAt(), fu = followUps();
     let day = '', time = '';
     if (mt) {
       day = new Intl.DateTimeFormat(loc, { timeZone: mt.tz, weekday: 'long', month: 'long', day: 'numeric' }).format(mt.at).replace(',', '');
@@ -500,6 +513,8 @@
         lines.push(`El siguiente paso es una reunión corta donde ${two ? 'les' : 'le'} explico su análisis financiero y las opciones que van con sus metas.`);
         lines.push('', link ? `${two ? 'Elijan' : 'Elija'} el horario que mejor ${two ? 'les' : 'le'} funcione aquí: ${link}` : `${two ? 'Respóndanme' : 'Respóndame'} con un día y una hora que ${two ? 'les' : 'le'} funcione, y yo lo agendo.`);
       }
+      lines.push('', `Aquí está la hoja de presupuesto que ${two ? 'les' : 'le'} mencioné. Si la ${two ? 'pueden' : 'puede'} llenar antes de vernos, la incluyo en su análisis: ${WORKSHEET}`);
+      if (fu.length) lines.push('', 'También quedé en darle seguimiento a:', ...fu.map((l) => `- ${l}`));
       lines.push('', 'Saludos,'); if (sign) lines.push(sign);
       body = lines.join('\n');
     } else {
@@ -512,6 +527,8 @@
         lines.push('The next step is a short meeting where I walk you through your financial analysis and the options that fit your goals.');
         lines.push('', link ? `Pick a time that works for you here: ${link}` : 'Reply with a day and time that works for you, and I will set it up.');
       }
+      lines.push('', `Here is the budget worksheet I mentioned. If you can fill it out before we meet, I will include it in your analysis: ${WORKSHEET}`);
+      if (fu.length) lines.push('', 'I also said I would follow up on:', ...fu.map((l) => `- ${l}`));
       lines.push('', 'Talk soon,'); if (sign) lines.push(sign);
       body = lines.join('\n');
     }
@@ -527,6 +544,7 @@
     for (const [k, v] of [['subj', m.subj], ['body', m.body]]) { const el = $(`[data-mail="${k}"]`, card); if (document.activeElement !== el && el.value !== v) { el.value = v; if (k === 'body') grow(el); } }
     $$('[data-me]', card).forEach((el) => { if (document.activeElement !== el) el.value = M[el.dataset.me] || (el.dataset.me === 'name' ? String(S.TRAINEE || '').trim() : ''); });
     $('[data-mail-reset]', card).hidden = S._mailSubj == null && S._mailBody == null;
+    { const n = followUps().length, el = $('[data-mail-fu]', card); el.hidden = !n; el.textContent = n === 1 ? '1 follow-up line from your Notes is in the message.' : `${n} follow-up lines from your Notes are in the message.`; }
   }
   function mailSend(how) {
     const m = mailNow(), enc = encodeURIComponent;

@@ -215,6 +215,7 @@
     'Copied': 'Copiado',
     'All 10 lines are full. Put the rest in Notes.': 'Las 10 líneas están llenas. Pon el resto en Notas.', 'Add the prospect name first.': 'Primero agrega el nombre del prospecto.',
     'Already saved': 'Ya está guardado', 'Open the saved one': 'Abrir el guardado', 'Keep both': 'Quedarme con los dos', 'Building…': 'Preparando…',
+    '1 follow-up line from your Notes is in the message.': '1 línea de seguimiento de tus Notas está en el mensaje.',
     // language switch
     'Language': 'Idioma',
   };
@@ -244,6 +245,7 @@
     [/^They are ([\d.]+) hours? (behind|ahead of) you\.$/, (m) => `Están ${m[1]} hora${m[1] === '1' ? '' : 's'} ${m[2] === 'behind' ? 'atrás de' : 'adelante de'} ti.`],
     [/^(\d+) names? so far$/, (m) => `${m[1]} ${plural(m[1], 'nombre', 'nombres')} hasta ahora`],
     [/^(\d+) intro names?$/, (m) => `${m[1]} ${plural(m[1], 'nombre', 'nombres')} de presentación`],
+    [/^(\d+) follow-up lines from your Notes are in the message\.$/, (m) => `${m[1]} líneas de seguimiento de tus Notas están en el mensaje.`],
     [/^Saving goal at (.+)$/, (m) => `Meta de ahorro de ${m[1]}`],
     [/^(.+) is already in your clients\. Keep working there so you do not end up with two copies\.$/, (m) => `${m[1]} ya está en tus clientes. Sigue trabajando ahí para no tener dos copias.`],
     [/^Updated (.+) with (.+) \(no second copy\)$/, (m) => `Se actualizó ${m[1]} con ${m[2]} (sin segunda copia)`],
