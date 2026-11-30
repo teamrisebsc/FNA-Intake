@@ -475,13 +475,16 @@ a{color:var(--tea);font-weight:600}
 .pad footer{display:flex;align-items:center;gap:10px;padding:10px 16px 14px}
 .pad footer .tip{flex:1}
 /* bottom left, in the open space under the section list; on narrower screens the type bar fills the bottom, so the button sits just above it */
-/* English / Español switch, right under the Notes button */
-.padbtn{bottom:72px}.pad{bottom:130px}
-.langsw{position:fixed;left:22px;bottom:24px;z-index:58;display:flex;padding:3px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px rgba(14,88,96,.14),0 12px 24px -14px rgba(14,58,64,.5)}
-.langsw button{border:0;background:transparent;cursor:pointer;height:32px;padding:0 13px;border-radius:999px;font:600 13px/1 Inter,system-ui,sans-serif;color:#5b6b6e}
+/* English / Español switch, in the top bar next to Save */
+.langsw{display:flex;flex:none;padding:3px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px rgba(14,88,96,.14)}
+.langsw button{border:0;background:transparent;cursor:pointer;height:30px;padding:0 12px;border-radius:999px;font:600 13px/1 Inter,system-ui,sans-serif;color:#5b6b6e}
 .langsw button.on{background:var(--teaG);color:#fff}
 .langsw .s{display:none}
-@media (max-width:1250px){.padbtn{left:16px;bottom:154px}.pad{left:16px;bottom:212px}.langsw{left:16px;bottom:108px}}
+@media (max-width:1440px){.langsw .l{display:none}.langsw .s{display:inline}.langsw button{padding:0 10px}}
+@media (max-width:1280px){.brand h1,.brand .sub{display:none}.who-chip{max-width:200px}}
+@media (min-width:941px) and (max-width:1100px){.top{gap:7px;padding:12px 14px}.top .btn{padding:0 11px}.brand{flex:none}.who-chip{margin-left:0;max-width:150px;min-width:0;flex:0 1 auto}}
+@media (min-width:941px) and (max-width:1010px){.who-chip{display:none}.top{gap:5px}}
+@media (max-width:1250px){.padbtn{left:16px;bottom:108px}.pad{left:16px;bottom:166px}}
 @media print{.langsw{display:none}}
 /* email them (section 09) */
 .mailcard{margin-top:22px;padding:18px 20px 16px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px rgba(14,88,96,.08)}
@@ -592,11 +595,11 @@ a{color:var(--tea);font-weight:600}
   #main input,#main textarea,#main select,.dock input,.pad textarea,.palette input{font-size:16px!important}
   .shell{padding:12px 10px 150px}
   /* the type bar and Notes button hide while the keyboard is up, and while Notes is open */
-  body.kb .dock,body.kb .padbtn,body.padon .dock,body.padon .padbtn,body.kb .langsw,body.padon .langsw{display:none}
-  .langsw{left:auto;right:14px;bottom:84px}.langsw button{height:28px;padding:0 9px;font-size:12px}.langsw .l{display:none}.langsw .s{display:inline}
+  body.kb .dock,body.kb .padbtn,body.padon .dock,body.padon .padbtn{display:none}
+  .langsw button{height:30px;padding:0 9px;font-size:12px}
   .mailbtns .btn{flex:1 1 100%}
   /* Notes: a small round button in the bottom right corner */
-  .padbtn{left:auto;right:14px;bottom:128px;width:50px;height:50px;padding:0;justify-content:center;border-radius:50%;font-size:0;gap:0}
+  .padbtn{left:auto;right:14px;bottom:84px;width:50px;height:50px;padding:0;justify-content:center;border-radius:50%;font-size:0;gap:0}
   .padbtn svg{width:22px;height:22px}
   .padbtn .dot{position:absolute;top:8px;right:9px}
   /* Notes opens as a sheet from the bottom, right on top of the keyboard */
