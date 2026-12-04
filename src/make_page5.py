@@ -101,6 +101,9 @@ def main():
         c.drawString(L + 124, y, q)
         y -= 12.5
 
+    y -= 3
+    y = para(c, y, "• “Who is the person you admire most financially that you know personally?”  (Event: Admire most. Ask it every time.)", x=L)
+
     # names table
     y -= 10
     cols = [("Name", L + 14, 128), ("How you know them", L + 150, 118), ("Why they came to mind", L + 276, 168), ("Event", L + 452, 88)]
@@ -137,6 +140,14 @@ def main():
     y = para(c, y, "If they hesitate, ask about it once. If they hesitate a second time, back off with: "
                    "“Understood. Just know I’m never too busy for someone you care about. Fair enough?”",
              font="Helvetica-Oblique", size=7.5, color=GREY, x=L, width=R - L)
+
+    y -= 14
+    header(c, y, "AT STEP 5: ASK FOR THE INTRODUCTION")
+    y -= 17
+    y = para(c, y, "For each name: “Would you be comfortable introducing us by text or email? You could say I work with a team "
+                   "that helps families and business owners find gaps, coordinate resources, and make informed decisions. "
+                   "I would simply like to learn what matters to them and see whether a second conversation makes sense.”",
+             x=L, width=R - L)
 
     c.setFont("Helvetica", 6.5)
     c.setFillColor(TEAL)

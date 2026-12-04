@@ -79,8 +79,8 @@
     const em = orig.match(/[\w.+-]+@[\w-]+\.[\w.]+/);
     if (em) { A(F.HEADER.email, em[0], 'Email'); return res; }
 
-    // 1b. personal introductions: "intro Sarah, his sister, new job" / "partner Mike, coworker, great at sales"
-    const ik = orig.match(/^\s*(intro(?:duction)?s?|partner|business partner)\b[\s:,-]*(.+)$/i);
+    // 1b. personal introductions: "intro Sarah, his sister, new job" / "admire Tom, neighbor, built a practice" / "partner Mike, coworker, great at sales"
+    const ik = orig.match(/^\s*(intro(?:duction)?s?|partner|business partner|admire[sd]?)\b[\s:,-]*(.+)$/i);
     if (ik) {
       const bits = ik[2].split(/\s*,\s*/).filter(Boolean);
       const [name, how, ...rest] = bits;
@@ -98,7 +98,8 @@
       A(row.name, cap(name), `Introduction ${n} · Name`);
       if (how) A(row.how, how, `Introduction ${n} · How they know them`);
       if (why) A(row.why, why, `Introduction ${n} · Why`);
-      const ev = /\b(new job|changed jobs?|job change|left (his|her|their|a|the)? ?job|401|old job|laid off)\b/.test(t) ? 'Changed jobs'
+      const ev = /^admire/i.test(ik[1]) ? 'Admire most'
+        : /\b(new job|changed jobs?|job change|left (his|her|their|a|the)? ?job|401|old job|laid off)\b/.test(t) ? 'Changed jobs'
         : /\bretir/.test(t) ? 'Retiring'
         : /\b(bonus|raise|promot)/.test(t) ? 'Bonus or raise'
         : /\binherit/.test(t) ? 'Inheritance'

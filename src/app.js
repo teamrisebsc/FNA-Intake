@@ -349,11 +349,16 @@
         ${say('Is it ok if I ask you a few questions to see if maybe someone comes to mind?', true)}
         <p class="tip" data-theirs-tip style="margin:0 0 8px"></p>
         <div class="events">${F.EVENTS.map((e) => `<div class="ev" data-ev="${e.id}"><div class="evtag">${e.tag}<span class="theirs">Their category</span></div><p class="say sm">${e.q}</p><button type="button" class="btn sm" data-intro-add="${esc(e.tag)}">+ Name</button>${nearBox(e.tag)}</div>`).join('')}</div>
+        <div class="askrow" style="margin-top:14px">${say('Who is the person you admire most financially that you know personally?')}<button type="button" class="btn sm" data-intro-add="Admire most">+ Name</button></div>
+        ${nearBox('Admire most')}
+        <p class="tip" style="margin:-4px 0 14px">Ask it every time. Over time it moves your introductions into more affluent markets.</p>
         <div class="intros" data-noring>
           <div class="hd"></div><div class="hd">Name</div><div class="hd">How they know them</div><div class="hd">Why they came to mind</div><div class="hd">Event</div>
-          ${F.INTRO_ROWS.map((r, i) => `<div class="irow" data-irow="${i}"><div class="n">${i + 1}</div>${inp(r.name, { reg: `Introduction ${i + 1} name`, ph: 'Name' })}${inp(r.how, { ph: 'Sister, coworker...' })}${inp(r.why, { ph: 'Why them' })}<div class="rmwrap"><div class="in"><select data-k="${esc(r.event)}" aria-label="Introduction ${i + 1} event"><option value="">Pick one</option>${['Came to mind', ...F.EVENTS.map((e) => e.tag)].map((t) => `<option>${t}</option>`).join('')}</select></div>${rmBtn('intro', '', i, 'Remove this name')}</div></div>`).join('')}
+          ${F.INTRO_ROWS.map((r, i) => `<div class="irow" data-irow="${i}"><div class="n">${i + 1}</div>${inp(r.name, { reg: `Introduction ${i + 1} name`, ph: 'Name' })}${inp(r.how, { ph: 'Sister, coworker...' })}${inp(r.why, { ph: 'Why them' })}<div class="rmwrap"><div class="in"><select data-k="${esc(r.event)}" aria-label="Introduction ${i + 1} event"><option value="">Pick one</option>${['Came to mind', 'Admire most', ...F.EVENTS.map((e) => e.tag)].map((t) => `<option>${t}</option>`).join('')}</select></div>${rmBtn('intro', '', i, 'Remove this name')}</div></div>`).join('')}
         </div>
         <div class="introfoot"><button type="button" class="btn sm ghost" data-intro-add="">+ Add a name</button><span class="tip" data-intro-count></span></div>
+        <p class="tip" style="margin:12px 0 6px">At Step 5, for each name, ask for the introduction:</p>
+        ${say('Would you be comfortable introducing us by text or email? You could say I work with a team that helps families and business owners find gaps, coordinate resources, and make informed decisions. I would simply like to learn what matters to them and see whether a second conversation makes sense.')}
         <h3>Business partner</h3>
         ${say('Who do you know who is really good at their job, yet wants more?')}
         <div class="intros partner" data-noring><div class="irow"><div class="n">&#9733;</div>${inp(F.PARTNER.name, { reg: 'Business partner name', ph: 'Name' })}${inp(F.PARTNER.how, { ph: 'How they know them' })}${inp(F.PARTNER.why, { ph: 'Why them' })}<div></div></div></div>
