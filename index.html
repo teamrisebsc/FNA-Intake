@@ -1503,7 +1503,17 @@ a{color:var(--tea);font-weight:600}
         L.moveTo(0, lw / 2), L.lineTo(r.width, lw / 2), L.stroke(), L.popGraphicsState()];
     };
 
+    // the form's font (Helvetica) only knows WinAnsi: a line break, emoji or odd symbol
+    // typed in the app would stop the whole PDF, so breaks become spaces and the rest drops out
+    const canDraw = new Map();
+    const fit = (t) => Array.from(String(t == null ? '' : t).replace(/\s+/g, ' '))
+      .filter((ch) => {
+        if (!canDraw.has(ch)) { try { font.encodeText(ch); canDraw.set(ch, true); } catch (e) { canDraw.set(ch, false); } }
+        return canDraw.get(ch);
+      }).join('').replace(/ {2,}/g, ' ');
+
     const setText = (name, value, display) => {
+      value = String(value == null ? '' : value); display = fit(display);
       let i;
       try { i = info(name); } catch (e) { console.warn('missing field', name); return; }
       const f = i.f;
@@ -1531,7 +1541,7 @@ a{color:var(--tea);font-weight:600}
       const lines = names.map((n) => { const i = info(n); return { n, width: i.width - 4, size: i.size }; });
       const paras = String(text).replace(/\r/g, '').split('\n');
       const words = [];
-      paras.forEach((p, pi) => { p.split(/\s+/).filter(Boolean).forEach((w) => words.push(w)); if (pi < paras.length - 1) words.push('\n'); });
+      paras.forEach((p, pi) => { p.split(/\s+/).map(fit).filter(Boolean).forEach((w) => words.push(w)); if (pi < paras.length - 1) words.push('\n'); });
       const out = lines.map(() => '');
       let li = 0;
       for (const w of words) {
