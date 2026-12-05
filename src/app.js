@@ -710,7 +710,7 @@
       const b = $(`#spk [data-w="${w}"] span`); if (b) b.textContent = first || (w === 'p' ? 'Prospect' : 'Spouse');
     }
     const fam = nm.p ? (nm.s && hasSpouse() ? `${nm.p.split(' ')[0]} & ${nm.s}` : nm.p) : 'New client';
-    $('#whoName').textContent = fam;
+    $('#whoName').textContent = fam; $('#whoName').title = fam;
     document.title = (nm.p ? fam + ' · ' : '') + 'FNA Intake';
     // spouse on/off
     $('#spouseToggle').classList.toggle('on', hasSpouse());

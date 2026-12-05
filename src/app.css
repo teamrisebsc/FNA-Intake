@@ -646,3 +646,19 @@ a{color:var(--tea);font-weight:600}
   .in.hascal .calpick{left:0;top:0;right:0;bottom:0;width:100%;height:100%;opacity:0;pointer-events:auto;z-index:2;font-size:16px;-webkit-appearance:none;appearance:none}
   .in.hascal .calbtn{pointer-events:none}
 }
+
+/* top bar: solid, distinct from the page, with a teal brand stripe */
+.top{background:rgba(255,255,255,.97);border-bottom:0;box-shadow:0 1px 0 rgba(14,88,96,.12),0 14px 32px -20px rgba(14,58,64,.45)}
+.top::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--teaG)}
+.brand{flex:none;padding-right:16px;margin-right:2px;border-right:1px solid var(--line)}
+.top .btn.ghost:hover{background:var(--field)}
+/* client name: never collides with the title, cuts with an ellipsis */
+.who-chip{flex:0 1 auto;min-width:0;margin-left:0;padding:6px 14px 6px 12px;background:var(--teabg);box-shadow:0 0 0 1px rgba(26,136,146,.18)}
+.who-chip .who-lbl{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--tea);flex:none}
+.who-chip b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Save: an outlined teal button, fills in when it confirms */
+.top .save-btn{flex:none;background:#fff;border:1.5px solid var(--tea);color:var(--tea)}
+.top .save-btn:hover{background:var(--teabg);color:var(--tea);box-shadow:0 8px 18px -12px rgba(26,136,146,.6)}
+.top .save-btn.ok{background:var(--teaG);border-color:transparent;color:#fff}
+@media (max-width:1280px){.brand{padding-right:12px}}
+@media (min-width:941px) and (max-width:1100px){.who-chip .who-lbl{display:none}}
