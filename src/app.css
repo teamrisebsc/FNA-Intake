@@ -142,7 +142,7 @@ a{color:var(--tea);font-weight:600}
 .toggle.on .sw::after{transform:translateX(17px)}
 
 /* protect questions */
-.pq{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(160px,260px);gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.pq{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,260px);gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .pq:last-child{border-bottom:0}
 .pq .say{margin:0;font-size:16.5px}
 .pq .tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#fff;padding:4px 10px;border-radius:999px;background:var(--teaG);margin-bottom:6px}
@@ -362,8 +362,7 @@ a{color:var(--tea);font-weight:600}
 @container (max-width:860px){
   .people{grid-template-columns:80px minmax(0,1fr) 88px 124px 64px}
   .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .pq{grid-template-columns:auto minmax(0,1fr)}
-  .pq .in{grid-column:2}
+  .pq{grid-template-columns:minmax(0,1fr)}
 }
 @container (max-width:560px){
   .g2,.g3{grid-template-columns:minmax(0,1fr)}

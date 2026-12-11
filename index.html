@@ -152,7 +152,7 @@ a{color:var(--tea);font-weight:600}
 .toggle.on .sw::after{transform:translateX(17px)}
 
 /* protect questions */
-.pq{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(160px,260px);gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.pq{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,260px);gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .pq:last-child{border-bottom:0}
 .pq .say{margin:0;font-size:16.5px}
 .pq .tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#fff;padding:4px 10px;border-radius:999px;background:var(--teaG);margin-bottom:6px}
@@ -372,8 +372,7 @@ a{color:var(--tea);font-weight:600}
 @container (max-width:860px){
   .people{grid-template-columns:80px minmax(0,1fr) 88px 124px 64px}
   .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .pq{grid-template-columns:auto minmax(0,1fr)}
-  .pq .in{grid-column:2}
+  .pq{grid-template-columns:minmax(0,1fr)}
 }
 @container (max-width:560px){
   .g2,.g3{grid-template-columns:minmax(0,1fr)}
@@ -3433,7 +3432,7 @@ a{color:var(--tea);font-weight:600}
         <div class="seg" style="margin:4px 0 12px">${F.GOALS.map(([k, l]) => chip(k, l)).join('')}</div>
         ${inp('Other Goals', { reg: 'Other goals', ph: 'Other goals in their words' })}
         <h3>Protection questions</h3>
-        ${F.PROTECT_Q.map((q) => { reg(q.chk, q.tag); return `<div class="pq"><button type="button" class="cbx" data-bool="${esc(q.chk)}" aria-label="${esc(q.tag)}">${check}</button><div><div class="tag">${q.tag}</div><p class="say">${q.q}</p></div>${inp(q.ans, { reg: q.tag + ' answer', ph: 'Their answer' })}</div>`; }).join('')}
+        ${F.PROTECT_Q.map((q) => { reg(q.chk, q.tag); return `<div class="pq"><div><div class="tag">${q.tag}</div><p class="say">${q.q}</p></div>${inp(q.ans, { reg: q.tag + ' answer', ph: 'Their answer' })}</div>`; }).join('')}
         <h3>Longer range</h3>
         <div class="longrange">
           ${inp('Any additional goals in the next 3-7 years', { label: '&ldquo;Any additional goals in the next 3 to 7 years?&rdquo;', ask: true, area: true, rows: 3, ph: 'Write it the way they say it. The box grows as you type.' })}

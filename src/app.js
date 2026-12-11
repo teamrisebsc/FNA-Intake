@@ -198,7 +198,7 @@
         <div class="seg" style="margin:4px 0 12px">${F.GOALS.map(([k, l]) => chip(k, l)).join('')}</div>
         ${inp('Other Goals', { reg: 'Other goals', ph: 'Other goals in their words' })}
         <h3>Protection questions</h3>
-        ${F.PROTECT_Q.map((q) => { reg(q.chk, q.tag); return `<div class="pq"><button type="button" class="cbx" data-bool="${esc(q.chk)}" aria-label="${esc(q.tag)}">${check}</button><div><div class="tag">${q.tag}</div><p class="say">${q.q}</p></div>${inp(q.ans, { reg: q.tag + ' answer', ph: 'Their answer' })}</div>`; }).join('')}
+        ${F.PROTECT_Q.map((q) => { reg(q.chk, q.tag); return `<div class="pq"><div><div class="tag">${q.tag}</div><p class="say">${q.q}</p></div>${inp(q.ans, { reg: q.tag + ' answer', ph: 'Their answer' })}</div>`; }).join('')}
         <h3>Longer range</h3>
         <div class="longrange">
           ${inp('Any additional goals in the next 3-7 years', { label: '&ldquo;Any additional goals in the next 3 to 7 years?&rdquo;', ask: true, area: true, rows: 3, ph: 'Write it the way they say it. The box grows as you type.' })}
