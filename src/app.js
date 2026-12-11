@@ -374,28 +374,7 @@
         <div style="margin-top:12px">${seg('Eastern', F.RETURN.tz.map((t) => [t, t]), { label: 'Their time zone', reg: 'Time zone' })}</div>
         <p class="tip" data-tz-tip style="margin:8px 0 0"></p>
         <div class="tzcard" data-tzcard></div>
-        <div class="mailcard" data-mailcard>
-          <h3>Email them</h3>
-          <p class="tip">You can change anything in the message before you send it.</p>
-          <p class="tip mailfu" data-mail-fu hidden></p>
-          <div class="mailto"><span class="k">To</span><b data-mail-to></b><button type="button" class="btn sm ghost" data-mail-goto hidden>Go to email</button></div>
-          <div class="fld"><label>Subject</label><div class="in"><input data-mail="subj" autocomplete="off" spellcheck="true" aria-label="Subject"></div></div>
-          <div class="fld"><label>Message</label><div class="in"><textarea data-mail="body" rows="11" spellcheck="true" aria-label="Message"></textarea></div></div>
-          <button type="button" class="linkbtn" data-mail-reset hidden>Start the message over</button>
-          <details class="mailme"><summary>Your info, saved on this computer</summary>
-            <div class="grid g3">
-              <div class="fld"><label>Your name</label><div class="in"><input data-me="name" autocomplete="name"></div></div>
-              <div class="fld"><label>Your phone</label><div class="in"><input data-me="phone" inputmode="tel" autocomplete="tel"></div></div>
-              <div class="fld"><label>Your booking link (optional)</label><div class="in"><input data-me="link" inputmode="url" placeholder="https://calendly.com/you" autocomplete="off" spellcheck="false"></div></div>
-            </div>
-          </details>
-          <div class="mailbtns">
-            <button type="button" class="btn primary" data-send="gmail">Open in Gmail</button>
-            <button type="button" class="btn" data-send="app"><span>Open in my mail app</span><small>Outlook, Apple Mail, Windows Mail</small></button>
-            <button type="button" class="btn ghost" data-send="copy">Copy it</button>
-          </div>
-          <p class="tip mailnote">Nothing sends until you press Send in your email.</p>
-        </div>`)),
+`)),
 
       S_('notes', 'Notes', () => section('notes', '10', 'Notes', 'Notes and <em>recommendations</em>', `
         ${inp(F.NOTES[0], { label: 'Notes', area: true, rows: 7, ph: 'Anything you capture that has no box lands here too.' })}
@@ -466,111 +445,7 @@
       <div class="tzside you"><div class="k">Your time</div><div class="t">${fmt(mine)}</div><div class="s">${esc(myName(at))}${same ? ' &middot; same clock' : ''}</div></div>`;
   }
 
-  /* ---------- email them (section 09) ----------
-     The message writes itself from the intake, in the client's language, until the agent edits it.
-     Edits live in _mailSubj / _mailBody on the client. The agent's own name, phone and booking link
-     live in DB.me (this computer, every client). Nothing is ever sent from here: the buttons open
-     Gmail or the computer's mail app with everything filled in, and the agent presses Send there. */
-  const ZONE_ES = { Hawaii: 'hora de Hawái', Alaska: 'hora de Alaska', Pacific: 'hora del Pacífico', Mountain: 'hora de la Montaña', Central: 'hora del Centro', Eastern: 'hora del Este' };
-  function meetAt() {
-    const zone = S.Eastern, code = stateCode(S[F.RETURN.state]);
-    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(S[F.RETURN.date[0]] || '');
-    const h = parseInt(S[F.RETURN.hour], 10), mi = parseInt(S[F.RETURN.min] || '0', 10) || 0, ap = S[F.RETURN.ampm[0]];
-    if (!m || !(h >= 1 && h <= 12) || !ap) return null;
-    const tz = zone ? (code === 'AZ' && zone === 'Mountain' ? 'America/Phoenix' : IANA[zone]) : Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return { at: wallTime(+m[3], +m[1], +m[2], (h % 12) + (ap === 'PM' ? 12 : 0), mi, tz), tz, zone };
-  }
-  const me = () => Object.assign({ name: '', phone: '', link: '' }, DB.me || {});
-  // lines in Notes (the Notes button and section 10 are the same box) about following up or sending them something
-  const FU = /\b(send|sending|email|e-mail|mail|follow[- ]?up|f\/u|get back|look into|check on|forward|share|info|information|worksheet|link|quote|illustration|remind|text (him|her|them)|call (him|her|them|back)|(get|grab|collect|need) (their|his|her)|ask (them|him|her|for)|have (them|him|her)|(they|he|she) needs? to|paystub|statement|enviar|mandar|correo|seguimiento|informaci[oó]n)\b/i;
-  function followUps() {
-    const txt = String(S[F.NOTES[0]] || '');
-    const seen = new Set();
-    return txt.split(/\n+|;\s*|(?<=[.!?])\s+/).map((l) => l.replace(/^[\s\-*•·]+/, '').trim()).filter((l) => {
-      if (!l || !FU.test(l)) return false;
-      const k = l.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true;
-    });
-  }
-  function mailDraft() {
-    const es = S._lang === 'es', loc = es ? 'es-US' : 'en-US';
-    const first = (k) => String(S[k] || '').trim().split(/\s+/)[0];
-    const p = first('PROSPECT'), s2 = hasSpouse() ? first('Spouse Name') : '', two = !!(p && s2);
-    const hi = p ? (two ? `${p} ${es ? 'y' : 'and'} ${s2}` : p) : '';
-    const M = me(), name = M.name || String(S.TRAINEE || '').trim(), link = String(M.link || '').trim();
-    const mt = meetAt(), fu = followUps();
-    let day = '', time = '';
-    if (mt) {
-      day = new Intl.DateTimeFormat(loc, { timeZone: mt.tz, weekday: 'long', month: 'long', day: 'numeric' }).format(mt.at).replace(',', '');
-      time = new Intl.DateTimeFormat(loc, { timeZone: mt.tz, hour: 'numeric', minute: '2-digit' }).format(mt.at);
-    }
-    const zone = mt && mt.zone ? (es ? ZONE_ES[mt.zone] : `${mt.zone} time`) : '';
-    const sign = [name, M.phone].filter(Boolean).join('\n');
-    let subj, body;
-    if (es) {
-      subj = mt ? `Nos vemos el ${day} a las ${time}` : 'Su siguiente paso';
-      const lines = [`Hola${hi ? ' ' + hi : ''}:`, '', `Gracias por su tiempo hoy. Me dio mucho gusto platicar con ${two ? 'ustedes' : 'usted'}.`, ''];
-      if (mt) {
-        lines.push(`Quedamos en vernos otra vez el ${day} a las ${time}${zone ? ` (${zone})` : ''}. En esa reunión ${two ? 'les' : 'le'} explico su análisis financiero y las opciones que van con sus metas.`);
-        if (link) lines.push('', `Si ese horario deja de funcionar, ${two ? 'pueden' : 'puede'} elegir otro aquí: ${link}`);
-      } else {
-        lines.push(`El siguiente paso es una reunión corta donde ${two ? 'les' : 'le'} explico su análisis financiero y las opciones que van con sus metas.`);
-        lines.push('', link ? `${two ? 'Elijan' : 'Elija'} el horario que mejor ${two ? 'les' : 'le'} funcione aquí: ${link}` : `${two ? 'Respóndanme' : 'Respóndame'} con un día y una hora que ${two ? 'les' : 'le'} funcione, y yo lo agendo.`);
-      }
-      if (fu.length) lines.push('', 'También quedé en darle seguimiento a:', ...fu.map((l) => `- ${l}`));
-      lines.push('', 'Saludos,'); if (sign) lines.push(sign);
-      body = lines.join('\n');
-    } else {
-      subj = mt ? `See you ${day} at ${time}` : 'Your next step';
-      const lines = [`Hi${hi ? ' ' + hi : ''},`, '', 'Thank you for your time today. I enjoyed getting to know you.', ''];
-      if (mt) {
-        lines.push(`We are set to meet again on ${day} at ${time}${zone ? ` (${zone})` : ''}. That is when I walk you through your financial analysis and the options that fit your goals.`);
-        if (link) lines.push('', `If that time stops working, you can pick a new one here: ${link}`);
-      } else {
-        lines.push('The next step is a short meeting where I walk you through your financial analysis and the options that fit your goals.');
-        lines.push('', link ? `Pick a time that works for you here: ${link}` : 'Reply with a day and time that works for you, and I will set it up.');
-      }
-      if (fu.length) {
-        // the notes, reworded for the client (followup.js): what I will do, what I need from them
-        const r = window.FNAFollow.rewrite(fu);
-        if (r.me.length) lines.push('', 'Here is what I said I would do:', ...r.me.map((l) => `- ${l}`));
-        if (r.you.length) lines.push('', r.me.length ? 'And what I need from you:' : 'Here is what I need from you:', ...r.you.map((l) => `- ${l}`));
-      }
-      lines.push('', 'Talk soon,'); if (sign) lines.push(sign);
-      body = lines.join('\n');
-    }
-    return { subj, body };
-  }
-  const mailNow = () => { const d = mailDraft(); return { to: String(S[F.HEADER.email] || '').trim(), subj: S._mailSubj ?? d.subj, body: S._mailBody ?? d.body }; };
-  function mailDraw() {
-    const card = $('[data-mailcard]'); if (!card) return;
-    const m = mailNow(), M = me();
-    $('[data-mail-to]', card).textContent = m.to || 'Add their email in section 01 first.';
-    $('[data-mail-to]', card).classList.toggle('empty', !m.to);
-    $('[data-mail-goto]', card).hidden = !!m.to;
-    for (const [k, v] of [['subj', m.subj], ['body', m.body]]) { const el = $(`[data-mail="${k}"]`, card); if (document.activeElement !== el && el.value !== v) { el.value = v; if (k === 'body') grow(el); } }
-    $$('[data-me]', card).forEach((el) => { if (document.activeElement !== el) el.value = M[el.dataset.me] || (el.dataset.me === 'name' ? String(S.TRAINEE || '').trim() : ''); });
-    $('[data-mail-reset]', card).hidden = S._mailSubj == null && S._mailBody == null;
-    { const n = followUps().length, el = $('[data-mail-fu]', card); el.hidden = !n; el.textContent = n === 1 ? '1 follow-up line from your Notes is in the message, reworded for the client.' : `${n} follow-up lines from your Notes are in the message, reworded for the client.`; }
-  }
-  function mailSend(how) {
-    const m = mailNow(), enc = encodeURIComponent;
-    if (how === 'gmail') { window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${enc(m.to)}&su=${enc(m.subj)}&body=${enc(m.body)}`, '_blank', 'noopener'); return; }
-    if (how === 'app') { const a = document.createElement('a'); a.href = `mailto:${enc(m.to).replace(/%40/g, '@')}?subject=${enc(m.subj)}&body=${enc(m.body.replace(/\r?\n/g, '\r\n'))}`; document.body.appendChild(a); a.click(); a.remove(); return; }
-    const txt = `To: ${m.to}\nSubject: ${m.subj}\n\n${m.body}`;
-    const done = () => notice('Copied. Paste it into any email.', m.to || '', [['OK', null]], 3500);
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, () => { fallbackCopy(txt); done(); });
-    else { fallbackCopy(txt); done(); }
-  }
-  function fallbackCopy(t) { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { /* ignore */ } ta.remove(); }
-  document.addEventListener('input', (e) => {
-    const t = e.target;
-    if (t.dataset && t.dataset.mail) { S[t.dataset.mail === 'subj' ? '_mailSubj' : '_mailBody'] = t.value; save(); $('[data-mail-reset]').hidden = false; return; }
-    if (t.dataset && t.dataset.me) { DB.me = Object.assign(me(), { [t.dataset.me]: t.value.trim() }); persist(); mailDraw(); }
-  });
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-send]'); if (b) { mailSend(b.dataset.send); return; }
-    if (e.target.closest('[data-mail-reset]')) { delete S._mailSubj; delete S._mailBody; save(); mailDraw(); return; }
-    if (e.target.closest('[data-mail-goto]')) { jump(F.HEADER.email); return; }
     const l = e.target.closest('[data-lang]'); if (l) setLang(l.dataset.lang);
   });
   /* ---------- English / Español (i18n.js does the words; the client remembers its language) ---------- */
@@ -698,7 +573,6 @@
     debts();
     drawMulti();
     tzCard();
-    mailDraw();
     padSync();
     $$('#main textarea').forEach(grow);
     // names everywhere

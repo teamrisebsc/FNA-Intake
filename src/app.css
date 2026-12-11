@@ -486,21 +486,6 @@ a{color:var(--tea);font-weight:600}
 @media (min-width:941px) and (max-width:1010px){.who-chip{display:none}.top{gap:5px}}
 @media (max-width:1250px){.padbtn{left:16px;bottom:108px}.pad{left:16px;bottom:166px}}
 @media print{.langsw{display:none}}
-/* email them (section 09) */
-.mailcard{margin-top:22px;padding:18px 20px 16px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px rgba(14,88,96,.08)}
-.mailcard h3{margin-top:0}
-.mailcard .fld{margin-top:12px}
-.mailto{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:15px}
-.mailto .k{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7a8a8d}
-.mailto b.empty{font-weight:500;color:var(--rst)}
-.mailcard textarea[data-mail="body"]{min-height:220px;line-height:1.5}
-.linkbtn{border:0;background:none;padding:6px 0;margin-top:4px;cursor:pointer;font:600 13px Inter,system-ui,sans-serif;color:var(--tea);text-decoration:underline}
-.mailme{margin-top:14px;border-top:1px solid rgba(14,88,96,.08);padding-top:10px}
-.mailme summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--tea)}
-.mailbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-.mailbtns .btn{height:auto;min-height:44px;padding:8px 16px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
-.mailbtns .btn small{font-size:11px;font-weight:500;opacity:.75}
-.mailnote{margin-top:10px}
 @media (max-width:600px){.padbtn{bottom:96px}.pad{bottom:150px}}
 @media print{.padbtn,.pad{display:none}}
 
@@ -597,7 +582,6 @@ a{color:var(--tea);font-weight:600}
   /* the type bar and Notes button hide while the keyboard is up, and while Notes is open */
   body.kb .dock,body.kb .padbtn,body.padon .dock,body.padon .padbtn{display:none}
   .langsw button{height:30px;padding:0 9px;font-size:12px}
-  .mailbtns .btn{flex:1 1 100%}
   /* Notes: a small round button in the bottom right corner */
   .padbtn{left:auto;right:14px;bottom:84px;width:50px;height:50px;padding:0;justify-content:center;border-radius:50%;font-size:0;gap:0}
   .padbtn svg{width:22px;height:22px}
