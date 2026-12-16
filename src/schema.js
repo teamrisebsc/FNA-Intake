@@ -285,6 +285,11 @@
 
   /* Build the full PDF value set: {texts:{name:{value,display}}, checks:[names], groups:[{names,text}], show:[names]} */
   function toPdfSpec(st, hasSpouse = true) {
+    // no spouse: anything typed in a spouse box before the switch was turned off stays off the paper
+    if (!hasSpouse) {
+      const P = PEOPLE[1], gone = new Set([P.name, P.sex, P.sexF, P.age, ...P.dob]);
+      st = Object.fromEntries(Object.entries(st).filter(([k]) => !gone.has(k) && !(PAGE4.has(k) && /S$/.test(k) && k !== 'Text5')));
+    }
     const c = compute(st, hasSpouse);
     const texts = {}, checks = [], groups = [], show = [];
     const skip = new Set();

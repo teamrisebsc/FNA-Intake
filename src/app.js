@@ -14,11 +14,18 @@
   // phone layout: same page, laid out for a small touch screen
   const PHONE = matchMedia('(max-width: 600px)').matches;
   const isPhone = () => matchMedia('(max-width: 600px)').matches;
-  // opening the link starts a new intake (Edgar, 11/24), unless one was open in the last 12 hours.
-  // Phones reload a tab after you switch apps, and a fresh blank form looked like the intake was erased (Coach, 11/26).
+  // opening the link always starts a new intake (Edgar, 11/24; again 12/16).
+  // Phones reload a tab after you switch apps, and a fresh blank form looked like the intake was erased (Coach, 11/26),
+  // so a reload of the SAME tab picks the client back up. The tab remembers its client in sessionStorage, which a reload
+  // keeps and a newly opened link does not. (Until 12/16 any open within 12 hours resumed the last client, so the next
+  // client's answers were typed over the last one: half on one client, and the last one's spouse on a single person.)
   const RESUME_MS = 12 * 3600 * 1000;
+  const TAB = 'fnaIntake.tab';
+  const tabMark = () => { try { sessionStorage.setItem(TAB, CUR); } catch (e) { /* ignore */ } };
+  let tabId = null; try { tabId = sessionStorage.getItem(TAB); } catch (e) { /* ignore */ }
   const lastOpen = DB.current && DB.clients[DB.current];
-  const resumed = !!(lastOpen && Date.now() - (DB.currentAt || lastOpen.updated || 0) < RESUME_MS);
+  const recent = !!(lastOpen && Date.now() - (DB.currentAt || lastOpen.updated || 0) < RESUME_MS);
+  const resumed = recent && tabId === DB.current;
   let CUR = resumed ? DB.current : newId();
   let S = resumed ? lastOpen.state : blank();
   let speaker = 'p';
@@ -31,7 +38,7 @@
     dirty = false;
     const empty = Object.keys(S).filter((k) => !k.startsWith('_') && S[k] !== '' && S[k] != null && !['DATE', 'TRAINEE'].includes(k)).length === 0;
     const isNew = !DB.clients[CUR];
-    if (!empty || DB.clients[CUR]) { DB.clients[CUR] = { state: S, updated: Date.now() }; DB.current = CUR; DB.currentAt = Date.now(); }
+    if (!empty || DB.clients[CUR]) { DB.clients[CUR] = { state: S, updated: Date.now() }; DB.current = CUR; DB.currentAt = Date.now(); tabMark(); }
     if (S.TRAINEE) DB.agent = S.TRAINEE;
     if (S._eduPer) DB.eduPer = F.num(S._eduPer);
     if (!empty) dupCheck(isNew);
@@ -966,8 +973,8 @@
   }
   function closeVeil() { $('#veil').classList.remove('on'); $('#drawer').classList.remove('on'); $('#pal').classList.remove('on'); $('#rail').classList.remove('on'); }
   const unfocus = () => { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); };
-  function loadClient(id) { unfocus(); flush(); CUR = id; S = DB.clients[id].state; DB.current = id; DB.currentAt = Date.now(); persist(); paint(); closeVeil(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-  function newClient() { unfocus(); flush(); CUR = newId(); S = blank(); DB.current = null; DB.currentAt = 0; persist(); paint(); closeVeil(); window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => $(`[data-k="PROSPECT"]`).focus(), 300); }
+  function loadClient(id) { unfocus(); flush(); CUR = id; S = DB.clients[id].state; DB.current = id; DB.currentAt = Date.now(); tabMark(); persist(); paint(); closeVeil(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  function newClient() { unfocus(); flush(); CUR = newId(); S = blank(); DB.current = null; DB.currentAt = 0; tabMark(); persist(); paint(); closeVeil(); window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => $(`[data-k="PROSPECT"]`).focus(), 300); }
   document.addEventListener('click', (e) => {
     const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
     if (d) { e.stopPropagation(); const st = DB.clients[d.dataset.del].state; if (confirm(`Delete ${st.PROSPECT || 'this client'} from this device? This cannot be undone.`)) { delete DB.clients[d.dataset.del]; if (d.dataset.del === CUR) { CUR = newId(); S = blank(); paint(); } persist(); openClients(); } return; }
@@ -1093,6 +1100,8 @@
     if (ms) setTimeout(kill, ms);
   }
   if (resumed && (S.PROSPECT || '').trim()) notice('Picked up where you left off', `${S.PROSPECT.trim()} is open. Everything you typed is here.`, [['Keep going', null], ['Start a new one', newClient]], 9000);
+  // a fresh open: blank form for the next client, with a way back to the last one
+  else if (!resumed && recent && (lastOpen.state.PROSPECT || '').trim()) { const lastId = DB.current, who = lastOpen.state.PROSPECT.trim(); notice('New client', `This is a blank form for a new client. Still with ${who}?`, [['New client', null], [`Open ${who.split(' ')[0]}`, () => loadClient(lastId)]], 12000); }
   // while the keyboard is up, the type bar and the Notes button get out of the way
   const inForm = (el) => !!(el && el.matches && el.matches('#main input, #main textarea, #main select'));
   document.addEventListener('focusin', (e) => { if (inForm(e.target)) document.body.classList.add('kb'); });
