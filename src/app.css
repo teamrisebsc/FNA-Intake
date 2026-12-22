@@ -646,3 +646,23 @@ a{color:var(--tea);font-weight:600}
 .top .save-btn.ok{background:var(--teaG);border-color:transparent;color:#fff}
 @media (max-width:1280px){.brand{padding-right:12px}}
 @media (min-width:941px) and (max-width:1100px){.who-chip .who-lbl{display:none}}
+
+/* section 8: quick breakdown of the month */
+.billbtn{margin:10px 0 14px!important}
+.bills{max-width:560px;margin:0 0 16px;padding:16px 18px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px rgba(14,88,96,.09)}
+.bills[hidden],.billrow[hidden],.billwarn[hidden],.billpick[hidden]{display:none}
+.billhd{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px}
+.billhd b{font-size:15px}
+.billrow{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:12px;align-items:center;padding:5px 0}
+.billrow .bl{font-size:13.5px;font-weight:600}
+.billrow small{display:block;font-size:11.5px;font-weight:400;color:var(--dim)}
+.billrow>b{text-align:right;padding-right:12px;font-variant-numeric:tabular-nums}
+.billrow.auto{color:var(--tea)}
+.billrow.sum{margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
+.billrow.sum .bl{font-size:14.5px;font-weight:700}
+.billrow.sum b{font-size:22px;font-weight:800;color:var(--rst)}
+.billwarn{margin:4px 0;padding:8px 12px;border-radius:10px;font-size:12.5px;color:var(--rst);background:var(--rstbg)}
+.billpick{margin:0 0 16px}
+.billpick .seg{margin-top:6px}
+.sentence b.neg{color:var(--rst);background:var(--rstbg)}
+@media (max-width:600px){.billrow{grid-template-columns:minmax(0,1fr) 118px}.bills{padding:14px}}

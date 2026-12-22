@@ -656,6 +656,26 @@ a{color:var(--tea);font-weight:600}
 .top .save-btn.ok{background:var(--teaG);border-color:transparent;color:#fff}
 @media (max-width:1280px){.brand{padding-right:12px}}
 @media (min-width:941px) and (max-width:1100px){.who-chip .who-lbl{display:none}}
+
+/* section 8: quick breakdown of the month */
+.billbtn{margin:10px 0 14px!important}
+.bills{max-width:560px;margin:0 0 16px;padding:16px 18px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px rgba(14,88,96,.09)}
+.bills[hidden],.billrow[hidden],.billwarn[hidden],.billpick[hidden]{display:none}
+.billhd{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px}
+.billhd b{font-size:15px}
+.billrow{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:12px;align-items:center;padding:5px 0}
+.billrow .bl{font-size:13.5px;font-weight:600}
+.billrow small{display:block;font-size:11.5px;font-weight:400;color:var(--dim)}
+.billrow>b{text-align:right;padding-right:12px;font-variant-numeric:tabular-nums}
+.billrow.auto{color:var(--tea)}
+.billrow.sum{margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
+.billrow.sum .bl{font-size:14.5px;font-weight:700}
+.billrow.sum b{font-size:22px;font-weight:800;color:var(--rst)}
+.billwarn{margin:4px 0;padding:8px 12px;border-radius:10px;font-size:12.5px;color:var(--rst);background:var(--rstbg)}
+.billpick{margin:0 0 16px}
+.billpick .seg{margin-top:6px}
+.sentence b.neg{color:var(--rst);background:var(--rstbg)}
+@media (max-width:600px){.billrow{grid-template-columns:minmax(0,1fr) 118px}.bills{padding:14px}}
 </style>
 </head>
 <body>
@@ -862,6 +882,18 @@ a{color:var(--tea);font-weight:600}
     saving: 'were looking at saving', sound: 'and dreams How does that sound', future: 'future',
   };
 
+  /* Quick breakdown (section 8), for a family that does not know its monthly total.
+     App-only keys. "cat" is the MyWFG expense line it goes on. Debt payments and insurance
+     costs are not asked again: they come from sections 5 and 7. */
+  const BILLS = [
+    { k: '_b_rent', t: 'Rent', cat: 'housing' },
+    { k: '_b_util', t: 'Utilities, phone, internet', cat: 'utilities' },
+    { k: '_b_food', t: 'Food', note: 'groceries and eating out', cat: 'food' },
+    { k: '_b_auto', t: 'Gas and car insurance', cat: 'auto' },
+    { k: '_b_health', t: 'Health and medical', cat: 'health' },
+    { k: '_b_home', t: 'Household and kids', note: 'childcare, school, clothes', cat: 'household' },
+    { k: '_b_other', t: 'Everything else', note: 'subscriptions, giving, fun', cat: 'other' },
+  ];
   /* The commitment (the form's last question) and page 5, Personal Introductions (Bill Cates).
      The tap answer lives in _commit (app only); the PDF's "future" line prints "Answer: why". */
   const COMMIT = [['none', 'Nothing stopping us'], ['spouse', 'Talk to spouse'], ['money', 'Money'], ['timing', 'Timing'], ['other', 'Other']];
@@ -944,6 +976,7 @@ a{color:var(--tea);font-weight:600}
     addM(sp(PRO.cost, w), sp(PRO.dDebts, w), sp(PRO.dIncome, w), sp(PRO.dMort, w), sp(PRO.dEdu, w), sp(PRO.dTotal, w), sp(PRO.dMin, w), sp(PRO.ltcCov, w), sp(PRO.ltcPrem, w));
   }
   DEBT_ROWS.forEach((r) => addM(r.bal, r.pay));
+  BILLS.forEach((b) => addM(b.k));
   addM(EXP.expenses, EXP.combined, EXP.ten, EXP.minus, EXP.disc, EXP.discQ, EXP.growing, EXP.saving);
 
   /* ---------- math (same rules as the PDF's own scripts) ---------- */
@@ -981,6 +1014,23 @@ a{color:var(--tea);font-weight:600}
   const noCov = (st, w) => hasCov(st, 'job', w) === 'N' && hasCov(st, 'outside', w) === 'N';
   /* What counts: a No sets aside anything typed under it (the screen keeps it in case they
      change their mind), so the math, the PDF and the MyWFG sheet all read None. */
+  /* Adds up the quick breakdown. It counts only once a bill is typed, so debt payments alone
+     never pass for the whole month. With a guess and a breakdown, the higher one is used until
+     they tap one (_expUse). */
+  function breakdown(st) {
+    const who = st._hasSpouse !== false ? ['p', 's'] : ['p'];
+    const mortgage = num(st[DEBT_ROWS[0].pay]);
+    const debt = ALL_DEBTS.slice(1).reduce((a, r) => a + num(st[r.pay]), 0);
+    const ins = who.reduce((a, w) => a + num(st[sp(PRO.ltcPrem, w)]) + (noCov(st, w) ? 0 : num(st[sp(PRO.cost, w)]) + EXTRA_PLANS[w].reduce((x, p) => x + num(st[p.cost]), 0)), 0);
+    const typed = BILLS.reduce((a, b) => a + num(st[b.k]), 0);
+    // a balance with no payment next to it would leave the total short
+    const noPay = ALL_DEBTS.filter((r) => num(st[r.bal]) && !num(st[r.pay])).map((r) => (r.type ? String(st[r.type] || '').trim() || 'Other debt' : 'Mortgage'));
+    const cats = { housing: mortgage, debt };
+    BILLS.forEach((b) => { cats[b.cat] = (cats[b.cat] || 0) + num(st[b.k]); });
+    const guess = num(st[EXP.expenses]), total = Math.round(mortgage + debt + ins + typed), on = typed > 0;
+    const use = !on ? 'guess' : !guess ? 'bills' : st._expUse || (total >= guess ? 'bills' : 'guess');
+    return { mortgage, debt, ins, typed, noPay, cats, guess, total, on, use };
+  }
   function counted(st) {
     const o = Object.assign({}, st);
     for (const w of ['p', 's']) {
@@ -991,6 +1041,8 @@ a{color:var(--tea);font-weight:600}
       }
       if (noCov(st, w)) [...planKeys(w), ...PRO.thoughts.map((n) => sp(n, w)), ...EXTRA_PLANS[w].flatMap((x) => [x.amt, x.type, x.company, x.cost, x.had])].forEach((k) => { o[k] = ''; });
     }
+    const b = breakdown(st);
+    if (b.on && b.use === 'bills') o[EXP.expenses] = fmt(b.total);
     return o;
   }
 
@@ -1149,6 +1201,11 @@ a{color:var(--tea);font-weight:600}
       if (st['_famHx' + w] === 'Y') spill.push(`${who} family history: parent or sibling died of heart disease or cancer before 60`);
     }
     if (st[EXP.right[0]] === 'N' && num(st._leftThink)) spill.push(`They think about $${fmt(num(st._leftThink))} is left over each month`);
+    { const b = breakdown(st);
+      if (b.on) {
+        const bits = [['Mortgage', b.mortgage], ['Debt payments', b.debt], ['Insurance', b.ins], ...BILLS.map((x) => [x.t.replace(/,/g, ''), num(st[x.k])])].filter((x) => x[1]).map((x) => `${x[0]} $${fmt(x[1])}`);
+        spill.push(`Monthly breakdown $${fmt(b.total)}: ${bits.join(', ')}`);
+      } }
     if (st._growing === 'same') spill.push('Bank account is staying the same each month');
     if (st._estateImp === 'Y') spill.push('Will or trust is important to them: introduce an estate attorney');
     if (c.kids && eduPer(st) !== 100000) spill.push(`Education figured at $${fmt(eduPer(st))} per kid`);
@@ -1240,7 +1297,7 @@ a{color:var(--tea);font-weight:600}
     return st;
   }
 
-  root.FNA = { covKey, planKeys, hasCov, noCov, counted, NONE, DEPS, EXTRA_DEPS, EXTRA_OLD, EXTRA_PLANS, UW_GUIDES, depFlag, EDU_PRESETS, EXTRA_DEBTS, ALL_DEBTS, eduPer, sp, PEOPLE, RET_ROWS, RET, INC, PRO, DEBT_ROWS, GOALS, PROTECT_Q, EXP, COMMIT, commitText, EVENTS, INTRO_ROWS, PARTNER, introCount, theirEvents, RETURN, NOTES, RECS, HEADER, CHOICES, DATES, GROUPS, MONEY, PAGE4, num, fmt, compute, ageFrom, toPdfSpec, fromPdfValues, eduAuto };
+  root.FNA = { BILLS, breakdown, covKey, planKeys, hasCov, noCov, counted, NONE, DEPS, EXTRA_DEPS, EXTRA_OLD, EXTRA_PLANS, UW_GUIDES, depFlag, EDU_PRESETS, EXTRA_DEBTS, ALL_DEBTS, eduPer, sp, PEOPLE, RET_ROWS, RET, INC, PRO, DEBT_ROWS, GOALS, PROTECT_Q, EXP, COMMIT, commitText, EVENTS, INTRO_ROWS, PARTNER, introCount, theirEvents, RETURN, NOTES, RECS, HEADER, CHOICES, DATES, GROUPS, MONEY, PAGE4, num, fmt, compute, ageFrom, toPdfSpec, fromPdfValues, eduAuto };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>/* Preliminary risk class, read off each carrier's underwriting guide.
@@ -2231,9 +2288,11 @@ a{color:var(--tea);font-weight:600}
     c.taxRate = 0;
     if (!anyIncome) review.push('income');
 
-    /* expenses: the intake has one total */
-    const exp = num(st[F.EXP.expenses]);
-    if (exp) c.expenses.other.amt = exp; else review.push('expenses');
+    /* expenses: one total, or line by line from the quick breakdown.
+       Insurance is left off the lines because MyWFG counts it with the policies. */
+    const exp = num(st[F.EXP.expenses]), bd = F.breakdown(st);
+    if (bd.on && bd.use === 'bills') Object.entries(bd.cats).forEach(([key, v]) => { if (v) c.expenses[key].amt = v; });
+    else if (exp) c.expenses.other.amt = exp; else review.push('expenses');
 
     /* debts */
     const guess = (t) => {
@@ -2626,14 +2685,15 @@ a{color:var(--tea);font-weight:600}
     cf.push(kv('Did you receive a tax refund last filing?', 'No', 'leave', 'Not on the intake. Leave No unless they told you.'));
     cf.push(kv('Did you have to pay taxes at your last filing?', 'No', 'leave', 'Not on the intake. Leave No unless they told you.'));
     cf.push(sub('Expenses tab: Cash Flow Expenses'));
-    const exp = num(c.expenses.other.amt);
+    const lines = EXP_TXT.filter(([key]) => num(c.expenses[key] && c.expenses[key].amt)).map(([key]) => key);
+    const exp = lines.length, oneTotal = exp === 1 && lines[0] === 'other';
     if (!exp) ask.push('Monthly expenses');
     cf.push({ t: 'table', cols: [['', 2.2], ['Amount', 1], ['Discretionary', 1]], center: [2],
       rows: EXP_TXT.map(([key, label]) => {
         const v = num(c.expenses[key] && c.expenses[key].amt);
-        return [label, v ? typ(v) : (key === 'other' ? { v: 'Ask them', how: 'ask' } : { v: '0', how: 'leave' }), { v: 'Leave unchecked', how: 'leave' }];
+        return [label, v ? typ(v) : (key === 'other' && !exp ? { v: 'Ask them', how: 'ask' } : { v: '0', how: 'leave' }), { v: 'Leave unchecked', how: 'leave' }];
       }) });
-    if (exp) cf.push(act('The intake has one total, so it all goes on Other Monthly Expenses. Type it in the box next to the line, not in the + list.'));
+    if (oneTotal) cf.push(act('The intake has one total, so it all goes on Other Monthly Expenses. Type it in the box next to the line, not in the + list.'));
     cf.push(act('Click Next.'));
     S.push({ title: 'Cash Flow', menu: 'Cash Flow', items: cf });
 
@@ -3064,6 +3124,15 @@ a{color:var(--tea);font-weight:600}
     'Total discretionary': 'Total disponible', 'Left over': 'Sobrante', 'left over': 'sobrante',
     'Based on what is coming in and what is going out, it looks like you should have about': 'Según lo que entra y lo que sale, parece que le deberían quedar unos',
     'left over at the end of the month. Does that sound about right?': 'al final del mes. ¿Le parece correcto?', 'Does that sound about right?': '¿Le parece correcto?',
+    'Not sure? Add it up together': '¿No está seguro? Sumémoslo juntos', 'Hide the breakdown': 'Ocultar el desglose', 'Show the breakdown': 'Mostrar el desglose',
+    'Quick breakdown': 'Desglose rápido', 'Rough guesses are fine. Leave blank what they do not know.': 'Un aproximado está bien. Deja en blanco lo que no sepan.',
+    'from section 5': 'de la sección 5', 'from section 7': 'de la sección 7', 'Debt payments': 'Pagos de deudas', 'Insurance': 'Seguros',
+    'No monthly payment in section 5 for': 'Falta el pago mensual en la sección 5 de', 'Rent': 'Renta', 'Utilities, phone, internet': 'Servicios, teléfono, internet',
+    'Food': 'Comida', 'groceries and eating out': 'supermercado y restaurantes', 'Gas and car insurance': 'Gasolina y seguro de auto', 'Health and medical': 'Salud y gastos médicos',
+    'Household and kids': 'Hogar e hijos', 'childcare, school, clothes': 'cuidado de niños, escuela, ropa', 'Everything else': 'Todo lo demás', 'subscriptions, giving, fun': 'suscripciones, donaciones, diversión',
+    'Going out each month': 'Sale cada mes', 'Two numbers. Which one should we use?': 'Dos números. ¿Cuál usamos?', 'Their guess': 'Su cálculo', 'The breakdown': 'El desglose',
+    'Based on what is coming in and what is going out, it looks like about': 'Según lo que entra y lo que sale, parece que salen unos',
+    'more is going out than coming in each month. Does that sound about right?': 'más de lo que entra cada mes. ¿Le parece correcto?',
     'How much do they think is left over?': '¿Cuánto creen que les sobra?', 'Left over they think': 'Lo que creen que sobra',
     'Do you see your bank account growing or staying the same at the end of each month?': '¿Ve que su cuenta de banco crece o se queda igual al final de cada mes?',
     'Growing': 'Crece', 'Staying the same': 'Se queda igual', 'By how much?': '¿Cuánto?', 'Bank account growing, by how much': 'La cuenta crece, cuánto',
@@ -3604,6 +3673,18 @@ a{color:var(--tea);font-weight:600}
         <div style="max-width:640px">${yn(EXP_.budget[0], '&ldquo;Do you keep a monthly budget?&rdquo;')}</div>
         ${Q('What are your approximate total household expenses each month?')}
         <div class="grid g2">${inp(EXP_.expenses, { type: 'money', reg: 'Total household expenses each month' })}</div>
+        <div class="depfoot billbtn"><button type="button" class="btn sm" data-bills-toggle></button></div>
+        <div class="bills" data-bills hidden>
+          <div class="billhd"><b>Quick breakdown</b><span class="tip">Rough guesses are fine. Leave blank what they do not know.</span></div>
+          <div class="billrow auto" data-billauto="mortgage"><span class="bl">Mortgage<small>from section 5</small></span><b></b></div>
+          <div class="billrow auto" data-billauto="debt"><span class="bl">Debt payments<small>from section 5</small></span><b></b></div>
+          <div class="billrow auto" data-billauto="ins"><span class="bl">Insurance<small>from section 7</small></span><b></b></div>
+          <p class="billwarn" data-billwarn hidden></p>
+          ${F.BILLS.map((b) => `<div class="billrow" data-bill="${b.k}"><span class="bl">${b.t}${b.note ? `<small>${b.note}</small>` : ''}</span>${inp(b.k, { type: 'money', reg: b.t, ph: '0' })}</div>`).join('')}
+          <div class="billrow sum"><span class="bl">Going out each month</span><b data-billsum></b></div>
+        </div>
+        <div class="billpick" data-billpick hidden><span class="tip">Two numbers. Which one should we use?</span>
+          <div class="seg"><button type="button" data-billuse="guess"><span>Their guess</span> <b></b></button><button type="button" data-billuse="bills"><span>The breakdown</span> <b></b></button></div></div>
         ${say('I&rsquo;ll email you a budget worksheet that if you can fill out before our next meeting, I can include in your financial analysis.', true)}
         <p class="tip" style="margin:-4px 0 18px"><a href="https://www.dropbox.com/scl/fi/r2bwfwv4uogyyjiwjuk8h/Budget-Worksheet.xlsx?rlkey=xb7ufw8avuu5gfcx2ev2yk3ln&st=m666l90a&dl=0" target="_blank" rel="noopener">Budget worksheet</a></p>
         <div class="flow">
@@ -3859,9 +3940,10 @@ a{color:var(--tea);font-weight:600}
     $$('[data-nomore]').forEach((el) => { el.hidden = S[el.dataset.nomore] !== 'N'; });
     // growing opens "by how much" (an amount typed before this existed still shows)
     { const gm = $('[data-growmore]'); if (gm) gm.hidden = !(S._growing === 'grow' || (!S._growing && String(S[EXP_.growing] || '').trim())); }
+    bills();
     // sentences
     const left = c[EXP_.disc];
-    $('[data-left]').innerHTML = S[EXP_.expenses] || c[EXP_.combined] ? `Based on what is coming in and what is going out, it looks like you should have about <b>$${F.fmt(left)}</b> left over at the end of the month. Does that sound about right?` : '';
+    $('[data-left]').innerHTML = left < 0 && c[EXP_.combined] ? `Based on what is coming in and what is going out, it looks like about <b class="neg">$${F.fmt(-left)}</b> more is going out than coming in each month. Does that sound about right?` : S[EXP_.expenses] || c[EXP_.combined] ? `Based on what is coming in and what is going out, it looks like you should have about <b>$${F.fmt(left)}</b> left over at the end of the month. Does that sound about right?` : '';
     const ch = S[EXP_.choice[0]];
     $$('[data-show]').forEach((el) => { el.style.display = el.dataset.show === ch ? '' : 'none'; });
     $('[data-saving]').innerHTML = ch ? `So at <b>${c.savePct || '__'}%</b>, we are looking at saving <b>$${F.fmt(c[EXP_.saving])}</b> a month to help you reach your financial goals and dreams. How does that sound?` : '';
@@ -3891,6 +3973,23 @@ a{color:var(--tea);font-weight:600}
     if (!hasSpouse() && speaker === 's') setSpeaker('p');
     rail(c, nm);
     rings();
+  }
+
+  /* ---------- quick breakdown of the month (section 8) ---------- */
+  // opens by itself when they do not keep a budget; the button opens or closes it any time
+  const billsOpen = () => (S._billsOpen ? S._billsOpen === 'Y' : S[EXP_.budget[0]] === 'N');
+  function bills() {
+    const b = F.breakdown(S), open = billsOpen(), box = $('[data-bills]');
+    box.hidden = !open;
+    $('[data-bills-toggle]').textContent = open ? 'Hide the breakdown' : b.on ? 'Show the breakdown' : 'Not sure? Add it up together';
+    $$('[data-billauto]').forEach((el) => { const v = b[el.dataset.billauto]; el.hidden = !v; $('b', el).textContent = '$' + F.fmt(v); });
+    // no rent line for a family with a mortgage (unless one is already typed)
+    $('[data-bill="_b_rent"]').hidden = !!(b.mortgage || F.num(S.B6)) && !F.num(S._b_rent);
+    const w = $('[data-billwarn]'); w.hidden = !b.noPay.length;
+    w.innerHTML = b.noPay.length ? `<span>No monthly payment in section 5 for</span> <b>${esc(b.noPay.join(', '))}</b>` : '';
+    $('[data-billsum]').textContent = '$' + F.fmt(b.total);
+    $('[data-billpick]').hidden = !(b.on && b.guess);
+    $$('[data-billuse]').forEach((el) => { el.classList.toggle('on', b.use === el.dataset.billuse); $('b', el).textContent = '$' + F.fmt(el.dataset.billuse === 'bills' ? b.total : b.guess); });
   }
 
   /* ---------- dependents: one line, more on tap ---------- */
@@ -4010,7 +4109,7 @@ a{color:var(--tea);font-weight:600}
       ${row('Household', $m(comb), 'hl')}
       <div class="msep"></div>
       ${row('Expenses', $m(c[EXP_.minus]))}
-      ${row('Left over', $m(left), S[EXP_.expenses] ? (left >= 0 ? 'good' : 'bad') : '')}
+      ${row('Left over', $m(left), c[EXP_.minus] ? (left >= 0 ? 'good' : 'bad') : '')}
       ${row('10% of take home', $m(c[EXP_.ten]))}
       ${S[EXP_.choice[0]] ? row(`Saving goal at ${c.savePct || 0}%`, $m(c[EXP_.saving]), 'hl') + `<div class="bar"><i style="width:${left > 0 ? Math.min(100, Math.round((c[EXP_.saving] / left) * 100)) : goalPct}%"></i></div><div class="tip">${left > 0 ? Math.round((c[EXP_.saving] / left) * 100) + '% of what is left over' : ''}</div>` : ''}`;
     $('#math2').innerHTML = `
@@ -4088,6 +4187,9 @@ a{color:var(--tea);font-weight:600}
     if (rm) { removeLine(rm.dataset.rm, rm.dataset.rmw, +rm.dataset.i); return; }
     const ia = e.target.closest('[data-intro-add]');
     if (ia) { addIntro(ia.dataset.introAdd); return; }
+    if (e.target.closest('[data-bills-toggle]')) { S._billsOpen = billsOpen() ? 'N' : 'Y'; save(); update(); return; }
+    const bu = e.target.closest('[data-billuse]');
+    if (bu) { S._expUse = bu.dataset.billuse; save(); update(); return; }
     if (e.target.closest('#depAdd')) { addDep(); return; }
     if (e.target.closest('#debtAdd')) { addDebt(); return; }
     const oa = e.target.closest('[data-old-add]');

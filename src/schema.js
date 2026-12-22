@@ -117,6 +117,18 @@
     saving: 'were looking at saving', sound: 'and dreams How does that sound', future: 'future',
   };
 
+  /* Quick breakdown (section 8), for a family that does not know its monthly total.
+     App-only keys. "cat" is the MyWFG expense line it goes on. Debt payments and insurance
+     costs are not asked again: they come from sections 5 and 7. */
+  const BILLS = [
+    { k: '_b_rent', t: 'Rent', cat: 'housing' },
+    { k: '_b_util', t: 'Utilities, phone, internet', cat: 'utilities' },
+    { k: '_b_food', t: 'Food', note: 'groceries and eating out', cat: 'food' },
+    { k: '_b_auto', t: 'Gas and car insurance', cat: 'auto' },
+    { k: '_b_health', t: 'Health and medical', cat: 'health' },
+    { k: '_b_home', t: 'Household and kids', note: 'childcare, school, clothes', cat: 'household' },
+    { k: '_b_other', t: 'Everything else', note: 'subscriptions, giving, fun', cat: 'other' },
+  ];
   /* The commitment (the form's last question) and page 5, Personal Introductions (Bill Cates).
      The tap answer lives in _commit (app only); the PDF's "future" line prints "Answer: why". */
   const COMMIT = [['none', 'Nothing stopping us'], ['spouse', 'Talk to spouse'], ['money', 'Money'], ['timing', 'Timing'], ['other', 'Other']];
@@ -199,6 +211,7 @@
     addM(sp(PRO.cost, w), sp(PRO.dDebts, w), sp(PRO.dIncome, w), sp(PRO.dMort, w), sp(PRO.dEdu, w), sp(PRO.dTotal, w), sp(PRO.dMin, w), sp(PRO.ltcCov, w), sp(PRO.ltcPrem, w));
   }
   DEBT_ROWS.forEach((r) => addM(r.bal, r.pay));
+  BILLS.forEach((b) => addM(b.k));
   addM(EXP.expenses, EXP.combined, EXP.ten, EXP.minus, EXP.disc, EXP.discQ, EXP.growing, EXP.saving);
 
   /* ---------- math (same rules as the PDF's own scripts) ---------- */
@@ -236,6 +249,23 @@
   const noCov = (st, w) => hasCov(st, 'job', w) === 'N' && hasCov(st, 'outside', w) === 'N';
   /* What counts: a No sets aside anything typed under it (the screen keeps it in case they
      change their mind), so the math, the PDF and the MyWFG sheet all read None. */
+  /* Adds up the quick breakdown. It counts only once a bill is typed, so debt payments alone
+     never pass for the whole month. With a guess and a breakdown, the higher one is used until
+     they tap one (_expUse). */
+  function breakdown(st) {
+    const who = st._hasSpouse !== false ? ['p', 's'] : ['p'];
+    const mortgage = num(st[DEBT_ROWS[0].pay]);
+    const debt = ALL_DEBTS.slice(1).reduce((a, r) => a + num(st[r.pay]), 0);
+    const ins = who.reduce((a, w) => a + num(st[sp(PRO.ltcPrem, w)]) + (noCov(st, w) ? 0 : num(st[sp(PRO.cost, w)]) + EXTRA_PLANS[w].reduce((x, p) => x + num(st[p.cost]), 0)), 0);
+    const typed = BILLS.reduce((a, b) => a + num(st[b.k]), 0);
+    // a balance with no payment next to it would leave the total short
+    const noPay = ALL_DEBTS.filter((r) => num(st[r.bal]) && !num(st[r.pay])).map((r) => (r.type ? String(st[r.type] || '').trim() || 'Other debt' : 'Mortgage'));
+    const cats = { housing: mortgage, debt };
+    BILLS.forEach((b) => { cats[b.cat] = (cats[b.cat] || 0) + num(st[b.k]); });
+    const guess = num(st[EXP.expenses]), total = Math.round(mortgage + debt + ins + typed), on = typed > 0;
+    const use = !on ? 'guess' : !guess ? 'bills' : st._expUse || (total >= guess ? 'bills' : 'guess');
+    return { mortgage, debt, ins, typed, noPay, cats, guess, total, on, use };
+  }
   function counted(st) {
     const o = Object.assign({}, st);
     for (const w of ['p', 's']) {
@@ -246,6 +276,8 @@
       }
       if (noCov(st, w)) [...planKeys(w), ...PRO.thoughts.map((n) => sp(n, w)), ...EXTRA_PLANS[w].flatMap((x) => [x.amt, x.type, x.company, x.cost, x.had])].forEach((k) => { o[k] = ''; });
     }
+    const b = breakdown(st);
+    if (b.on && b.use === 'bills') o[EXP.expenses] = fmt(b.total);
     return o;
   }
 
@@ -404,6 +436,11 @@
       if (st['_famHx' + w] === 'Y') spill.push(`${who} family history: parent or sibling died of heart disease or cancer before 60`);
     }
     if (st[EXP.right[0]] === 'N' && num(st._leftThink)) spill.push(`They think about $${fmt(num(st._leftThink))} is left over each month`);
+    { const b = breakdown(st);
+      if (b.on) {
+        const bits = [['Mortgage', b.mortgage], ['Debt payments', b.debt], ['Insurance', b.ins], ...BILLS.map((x) => [x.t.replace(/,/g, ''), num(st[x.k])])].filter((x) => x[1]).map((x) => `${x[0]} $${fmt(x[1])}`);
+        spill.push(`Monthly breakdown $${fmt(b.total)}: ${bits.join(', ')}`);
+      } }
     if (st._growing === 'same') spill.push('Bank account is staying the same each month');
     if (st._estateImp === 'Y') spill.push('Will or trust is important to them: introduce an estate attorney');
     if (c.kids && eduPer(st) !== 100000) spill.push(`Education figured at $${fmt(eduPer(st))} per kid`);
@@ -495,5 +532,5 @@
     return st;
   }
 
-  root.FNA = { covKey, planKeys, hasCov, noCov, counted, NONE, DEPS, EXTRA_DEPS, EXTRA_OLD, EXTRA_PLANS, UW_GUIDES, depFlag, EDU_PRESETS, EXTRA_DEBTS, ALL_DEBTS, eduPer, sp, PEOPLE, RET_ROWS, RET, INC, PRO, DEBT_ROWS, GOALS, PROTECT_Q, EXP, COMMIT, commitText, EVENTS, INTRO_ROWS, PARTNER, introCount, theirEvents, RETURN, NOTES, RECS, HEADER, CHOICES, DATES, GROUPS, MONEY, PAGE4, num, fmt, compute, ageFrom, toPdfSpec, fromPdfValues, eduAuto };
+  root.FNA = { BILLS, breakdown, covKey, planKeys, hasCov, noCov, counted, NONE, DEPS, EXTRA_DEPS, EXTRA_OLD, EXTRA_PLANS, UW_GUIDES, depFlag, EDU_PRESETS, EXTRA_DEBTS, ALL_DEBTS, eduPer, sp, PEOPLE, RET_ROWS, RET, INC, PRO, DEBT_ROWS, GOALS, PROTECT_Q, EXP, COMMIT, commitText, EVENTS, INTRO_ROWS, PARTNER, introCount, theirEvents, RETURN, NOTES, RECS, HEADER, CHOICES, DATES, GROUPS, MONEY, PAGE4, num, fmt, compute, ageFrom, toPdfSpec, fromPdfValues, eduAuto };
 })(typeof window !== 'undefined' ? window : globalThis);

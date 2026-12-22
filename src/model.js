@@ -164,9 +164,11 @@
     c.taxRate = 0;
     if (!anyIncome) review.push('income');
 
-    /* expenses: the intake has one total */
-    const exp = num(st[F.EXP.expenses]);
-    if (exp) c.expenses.other.amt = exp; else review.push('expenses');
+    /* expenses: one total, or line by line from the quick breakdown.
+       Insurance is left off the lines because MyWFG counts it with the policies. */
+    const exp = num(st[F.EXP.expenses]), bd = F.breakdown(st);
+    if (bd.on && bd.use === 'bills') Object.entries(bd.cats).forEach(([key, v]) => { if (v) c.expenses[key].amt = v; });
+    else if (exp) c.expenses.other.amt = exp; else review.push('expenses');
 
     /* debts */
     const guess = (t) => {

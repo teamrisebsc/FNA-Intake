@@ -326,6 +326,18 @@
         <div style="max-width:640px">${yn(EXP_.budget[0], '&ldquo;Do you keep a monthly budget?&rdquo;')}</div>
         ${Q('What are your approximate total household expenses each month?')}
         <div class="grid g2">${inp(EXP_.expenses, { type: 'money', reg: 'Total household expenses each month' })}</div>
+        <div class="depfoot billbtn"><button type="button" class="btn sm" data-bills-toggle></button></div>
+        <div class="bills" data-bills hidden>
+          <div class="billhd"><b>Quick breakdown</b><span class="tip">Rough guesses are fine. Leave blank what they do not know.</span></div>
+          <div class="billrow auto" data-billauto="mortgage"><span class="bl">Mortgage<small>from section 5</small></span><b></b></div>
+          <div class="billrow auto" data-billauto="debt"><span class="bl">Debt payments<small>from section 5</small></span><b></b></div>
+          <div class="billrow auto" data-billauto="ins"><span class="bl">Insurance<small>from section 7</small></span><b></b></div>
+          <p class="billwarn" data-billwarn hidden></p>
+          ${F.BILLS.map((b) => `<div class="billrow" data-bill="${b.k}"><span class="bl">${b.t}${b.note ? `<small>${b.note}</small>` : ''}</span>${inp(b.k, { type: 'money', reg: b.t, ph: '0' })}</div>`).join('')}
+          <div class="billrow sum"><span class="bl">Going out each month</span><b data-billsum></b></div>
+        </div>
+        <div class="billpick" data-billpick hidden><span class="tip">Two numbers. Which one should we use?</span>
+          <div class="seg"><button type="button" data-billuse="guess"><span>Their guess</span> <b></b></button><button type="button" data-billuse="bills"><span>The breakdown</span> <b></b></button></div></div>
         ${say('I&rsquo;ll email you a budget worksheet that if you can fill out before our next meeting, I can include in your financial analysis.', true)}
         <p class="tip" style="margin:-4px 0 18px"><a href="https://www.dropbox.com/scl/fi/r2bwfwv4uogyyjiwjuk8h/Budget-Worksheet.xlsx?rlkey=xb7ufw8avuu5gfcx2ev2yk3ln&st=m666l90a&dl=0" target="_blank" rel="noopener">Budget worksheet</a></p>
         <div class="flow">
@@ -581,9 +593,10 @@
     $$('[data-nomore]').forEach((el) => { el.hidden = S[el.dataset.nomore] !== 'N'; });
     // growing opens "by how much" (an amount typed before this existed still shows)
     { const gm = $('[data-growmore]'); if (gm) gm.hidden = !(S._growing === 'grow' || (!S._growing && String(S[EXP_.growing] || '').trim())); }
+    bills();
     // sentences
     const left = c[EXP_.disc];
-    $('[data-left]').innerHTML = S[EXP_.expenses] || c[EXP_.combined] ? `Based on what is coming in and what is going out, it looks like you should have about <b>$${F.fmt(left)}</b> left over at the end of the month. Does that sound about right?` : '';
+    $('[data-left]').innerHTML = left < 0 && c[EXP_.combined] ? `Based on what is coming in and what is going out, it looks like about <b class="neg">$${F.fmt(-left)}</b> more is going out than coming in each month. Does that sound about right?` : S[EXP_.expenses] || c[EXP_.combined] ? `Based on what is coming in and what is going out, it looks like you should have about <b>$${F.fmt(left)}</b> left over at the end of the month. Does that sound about right?` : '';
     const ch = S[EXP_.choice[0]];
     $$('[data-show]').forEach((el) => { el.style.display = el.dataset.show === ch ? '' : 'none'; });
     $('[data-saving]').innerHTML = ch ? `So at <b>${c.savePct || '__'}%</b>, we are looking at saving <b>$${F.fmt(c[EXP_.saving])}</b> a month to help you reach your financial goals and dreams. How does that sound?` : '';
@@ -613,6 +626,23 @@
     if (!hasSpouse() && speaker === 's') setSpeaker('p');
     rail(c, nm);
     rings();
+  }
+
+  /* ---------- quick breakdown of the month (section 8) ---------- */
+  // opens by itself when they do not keep a budget; the button opens or closes it any time
+  const billsOpen = () => (S._billsOpen ? S._billsOpen === 'Y' : S[EXP_.budget[0]] === 'N');
+  function bills() {
+    const b = F.breakdown(S), open = billsOpen(), box = $('[data-bills]');
+    box.hidden = !open;
+    $('[data-bills-toggle]').textContent = open ? 'Hide the breakdown' : b.on ? 'Show the breakdown' : 'Not sure? Add it up together';
+    $$('[data-billauto]').forEach((el) => { const v = b[el.dataset.billauto]; el.hidden = !v; $('b', el).textContent = '$' + F.fmt(v); });
+    // no rent line for a family with a mortgage (unless one is already typed)
+    $('[data-bill="_b_rent"]').hidden = !!(b.mortgage || F.num(S.B6)) && !F.num(S._b_rent);
+    const w = $('[data-billwarn]'); w.hidden = !b.noPay.length;
+    w.innerHTML = b.noPay.length ? `<span>No monthly payment in section 5 for</span> <b>${esc(b.noPay.join(', '))}</b>` : '';
+    $('[data-billsum]').textContent = '$' + F.fmt(b.total);
+    $('[data-billpick]').hidden = !(b.on && b.guess);
+    $$('[data-billuse]').forEach((el) => { el.classList.toggle('on', b.use === el.dataset.billuse); $('b', el).textContent = '$' + F.fmt(el.dataset.billuse === 'bills' ? b.total : b.guess); });
   }
 
   /* ---------- dependents: one line, more on tap ---------- */
@@ -732,7 +762,7 @@
       ${row('Household', $m(comb), 'hl')}
       <div class="msep"></div>
       ${row('Expenses', $m(c[EXP_.minus]))}
-      ${row('Left over', $m(left), S[EXP_.expenses] ? (left >= 0 ? 'good' : 'bad') : '')}
+      ${row('Left over', $m(left), c[EXP_.minus] ? (left >= 0 ? 'good' : 'bad') : '')}
       ${row('10% of take home', $m(c[EXP_.ten]))}
       ${S[EXP_.choice[0]] ? row(`Saving goal at ${c.savePct || 0}%`, $m(c[EXP_.saving]), 'hl') + `<div class="bar"><i style="width:${left > 0 ? Math.min(100, Math.round((c[EXP_.saving] / left) * 100)) : goalPct}%"></i></div><div class="tip">${left > 0 ? Math.round((c[EXP_.saving] / left) * 100) + '% of what is left over' : ''}</div>` : ''}`;
     $('#math2').innerHTML = `
@@ -810,6 +840,9 @@
     if (rm) { removeLine(rm.dataset.rm, rm.dataset.rmw, +rm.dataset.i); return; }
     const ia = e.target.closest('[data-intro-add]');
     if (ia) { addIntro(ia.dataset.introAdd); return; }
+    if (e.target.closest('[data-bills-toggle]')) { S._billsOpen = billsOpen() ? 'N' : 'Y'; save(); update(); return; }
+    const bu = e.target.closest('[data-billuse]');
+    if (bu) { S._expUse = bu.dataset.billuse; save(); update(); return; }
     if (e.target.closest('#depAdd')) { addDep(); return; }
     if (e.target.closest('#debtAdd')) { addDebt(); return; }
     const oa = e.target.closest('[data-old-add]');

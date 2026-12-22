@@ -177,14 +177,15 @@
     cf.push(kv('Did you receive a tax refund last filing?', 'No', 'leave', 'Not on the intake. Leave No unless they told you.'));
     cf.push(kv('Did you have to pay taxes at your last filing?', 'No', 'leave', 'Not on the intake. Leave No unless they told you.'));
     cf.push(sub('Expenses tab: Cash Flow Expenses'));
-    const exp = num(c.expenses.other.amt);
+    const lines = EXP_TXT.filter(([key]) => num(c.expenses[key] && c.expenses[key].amt)).map(([key]) => key);
+    const exp = lines.length, oneTotal = exp === 1 && lines[0] === 'other';
     if (!exp) ask.push('Monthly expenses');
     cf.push({ t: 'table', cols: [['', 2.2], ['Amount', 1], ['Discretionary', 1]], center: [2],
       rows: EXP_TXT.map(([key, label]) => {
         const v = num(c.expenses[key] && c.expenses[key].amt);
-        return [label, v ? typ(v) : (key === 'other' ? { v: 'Ask them', how: 'ask' } : { v: '0', how: 'leave' }), { v: 'Leave unchecked', how: 'leave' }];
+        return [label, v ? typ(v) : (key === 'other' && !exp ? { v: 'Ask them', how: 'ask' } : { v: '0', how: 'leave' }), { v: 'Leave unchecked', how: 'leave' }];
       }) });
-    if (exp) cf.push(act('The intake has one total, so it all goes on Other Monthly Expenses. Type it in the box next to the line, not in the + list.'));
+    if (oneTotal) cf.push(act('The intake has one total, so it all goes on Other Monthly Expenses. Type it in the box next to the line, not in the + list.'));
     cf.push(act('Click Next.'));
     S.push({ title: 'Cash Flow', menu: 'Cash Flow', items: cf });
 
