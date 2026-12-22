@@ -28,7 +28,7 @@
 
   /* ---------- the case, plus what the shared mapping leaves out ---------- */
   function buildCase(st, hasSpouse) {
-    const s = Object.assign({}, st, { _hasSpouse: hasSpouse });
+    const s = Object.assign(F.counted(st), { _hasSpouse: hasSpouse });
     const c = M.fromIntake(s, {});
     const people = c.married ? ['p', 's'] : ['p'];
     const owner = (w) => (w === 'p' ? 'a' : 'b');

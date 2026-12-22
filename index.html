@@ -550,6 +550,7 @@ a{color:var(--tea);font-weight:600}
 .famscript[hidden]{display:none}
 .yesmore{margin:4px 0 10px}
 .yesmore[hidden]{display:none}
+.covamt{margin-top:12px}
 /* "came to mind" names, right under that question */
 .intros.near{margin:2px 0 14px}
 .ev .intros.near{grid-column:1/-1;margin:4px 0 2px}
@@ -962,7 +963,39 @@ a{color:var(--tea);font-weight:600}
   const eduPer = (st) => num(st._eduPer) || 100000;
   const eduAuto = (st) => kidsCount(st) * eduPer(st);
 
+  /* "Do you have life insurance?" Yes / No for each person: which = 'job' or 'outside'.
+     The tap lives in an app-only key. With no tap, what is already in the boxes answers it. */
+  const covKey = (which, w) => (which === 'job' ? '_hasJob' : '_hasOut') + w;
+  const NONE = /^(none|no|n\/a|\$?0)$/i;
+  const planKeys = (w) => [PRO.type, PRO.termYrs, PRO.company, PRO.cost, PRO.howLong].map((n) => sp(n, w));
+  function hasCov(st, which, w) {
+    const tap = st[covKey(which, w)];
+    if (tap === 'Y' || tap === 'N') return tap;
+    const has = (k) => String(st[k] || '').trim();
+    const t = has(sp(PRO[which], w));
+    if (t) return NONE.test(t) ? 'N' : 'Y';
+    if (which === 'outside' && (planKeys(w).some(has) || EXTRA_PLANS[w].some((x) => has(x.amt)))) return 'Y';
+    return '';
+  }
+  // No to both: the questions about the plan they have are skipped
+  const noCov = (st, w) => hasCov(st, 'job', w) === 'N' && hasCov(st, 'outside', w) === 'N';
+  /* What counts: a No sets aside anything typed under it (the screen keeps it in case they
+     change their mind), so the math, the PDF and the MyWFG sheet all read None. */
+  function counted(st) {
+    const o = Object.assign({}, st);
+    for (const w of ['p', 's']) {
+      for (const which of ['job', 'outside']) {
+        const k = sp(PRO[which], w);
+        if (hasCov(st, which, w) === 'N') o[k] = 'None';
+        else if (st[covKey(which, w)] === 'Y' && !String(st[k] || '').trim()) o[k] = 'Yes';
+      }
+      if (noCov(st, w)) [...planKeys(w), ...PRO.thoughts.map((n) => sp(n, w)), ...EXTRA_PLANS[w].flatMap((x) => [x.amt, x.type, x.company, x.cost, x.had])].forEach((k) => { o[k] = ''; });
+    }
+    return o;
+  }
+
   function compute(st, hasSpouse = true) {
+    st = counted(st);
     const c = {};
     for (const w of ['p', 's']) {
       const g = (n) => num(st[sp(n, w)]);
@@ -1029,6 +1062,7 @@ a{color:var(--tea);font-weight:600}
 
   /* Build the full PDF value set: {texts:{name:{value,display}}, checks:[names], groups:[{names,text}], show:[names]} */
   function toPdfSpec(st, hasSpouse = true) {
+    st = counted(st);
     // no spouse: anything typed in a spouse box before the switch was turned off stays off the paper
     if (!hasSpouse) {
       const P = PEOPLE[1], gone = new Set([P.name, P.sex, P.sexF, P.age, ...P.dob]);
@@ -1193,6 +1227,11 @@ a{color:var(--tea);font-weight:600}
       if (used.has(k) || calc.has(k) || typeof v !== 'string' || !v.trim()) continue;
       st[k] = MONEY.has(k) && /^\s*-?\$?\s*[\d,]*\.?\d+\s*[km]?\s*$/i.test(v) ? fmt(num(v)) : v;
     }
+    // "None" and "Yes" on the coverage lines go back to the Yes / No taps
+    for (const w of ['p', 's']) for (const which of ['job', 'outside']) {
+      const k = sp(PRO[which], w), t = String(st[k] || '').trim();
+      if (NONE.test(t) || /^yes$/i.test(t)) { st[covKey(which, w)] = NONE.test(t) ? 'N' : 'Y'; st[k] = ''; }
+    }
     // keep a typed education amount only if it differs from the 100K-per-kid default
     for (const w of ['p', 's']) {
       const k = sp(PRO.dEdu, w);
@@ -1201,7 +1240,7 @@ a{color:var(--tea);font-weight:600}
     return st;
   }
 
-  root.FNA = { DEPS, EXTRA_DEPS, EXTRA_OLD, EXTRA_PLANS, UW_GUIDES, depFlag, EDU_PRESETS, EXTRA_DEBTS, ALL_DEBTS, eduPer, sp, PEOPLE, RET_ROWS, RET, INC, PRO, DEBT_ROWS, GOALS, PROTECT_Q, EXP, COMMIT, commitText, EVENTS, INTRO_ROWS, PARTNER, introCount, theirEvents, RETURN, NOTES, RECS, HEADER, CHOICES, DATES, GROUPS, MONEY, PAGE4, num, fmt, compute, ageFrom, toPdfSpec, fromPdfValues, eduAuto };
+  root.FNA = { covKey, planKeys, hasCov, noCov, counted, NONE, DEPS, EXTRA_DEPS, EXTRA_OLD, EXTRA_PLANS, UW_GUIDES, depFlag, EDU_PRESETS, EXTRA_DEBTS, ALL_DEBTS, eduPer, sp, PEOPLE, RET_ROWS, RET, INC, PRO, DEBT_ROWS, GOALS, PROTECT_Q, EXP, COMMIT, commitText, EVENTS, INTRO_ROWS, PARTNER, introCount, theirEvents, RETURN, NOTES, RECS, HEADER, CHOICES, DATES, GROUPS, MONEY, PAGE4, num, fmt, compute, ageFrom, toPdfSpec, fromPdfValues, eduAuto };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>/* Preliminary risk class, read off each carrier's underwriting guide.
@@ -2438,7 +2477,7 @@ a{color:var(--tea);font-weight:600}
 
   /* ---------- the case, plus what the shared mapping leaves out ---------- */
   function buildCase(st, hasSpouse) {
-    const s = Object.assign({}, st, { _hasSpouse: hasSpouse });
+    const s = Object.assign(F.counted(st), { _hasSpouse: hasSpouse });
     const c = M.fromIntake(s, {});
     const people = c.married ? ['p', 's'] : ['p'];
     const owner = (w) => (w === 'p' ? 'a' : 'b');
@@ -3509,9 +3548,12 @@ a{color:var(--tea);font-weight:600}
 
       S_('protection', 'Protection', () => section('protection', '07', 'Protection', 'Protect the <em>family</em>', duo((w) => `
           ${Q('Do you have Life Insurance protection through your job?')}
-          ${inp(sp(F.PRO.job, w), { label: 'Coverage amount', type: 'money', who: w, reg: 'Life coverage through job' })}
+          ${seg(F.covKey('job', w), [['Y', 'Yes'], ['N', 'No']], { yn: true, reg: 'Do you have Life Insurance protection through your job?', who: w })}
+          <div class="covamt" data-covamt="job${w}">${inp(sp(F.PRO.job, w), { label: 'Coverage amount', type: 'money', who: w, reg: 'Life coverage through job' })}</div>
           ${Q('How about any protection outside of what your job offers?')}
-          ${inp(sp(F.PRO.outside, w), { label: 'Coverage amount', type: 'money', who: w, reg: 'Coverage outside the job' })}
+          ${seg(F.covKey('outside', w), [['Y', 'Yes'], ['N', 'No']], { yn: true, reg: 'How about any protection outside of what your job offers?', who: w })}
+          <div class="covamt" data-covamt="outside${w}">${inp(sp(F.PRO.outside, w), { label: 'Coverage amount', type: 'money', who: w, reg: 'Coverage outside the job' })}</div>
+          <div data-covplan="${w}">
           ${Q('Do you know what type it is?', '(term, universal, IUL, whole)')}
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${seg(sp(F.PRO.type, w), [['Term', 'Term'], ['Universal', 'Universal'], ['IUL', 'IUL'], ['Whole', 'Whole']], { reg: 'Plan type', who: w })}</div>
           <div class="grid g3" style="margin-top:12px;grid-template-columns:96px minmax(0,1.3fr) minmax(0,1fr)">${inp(sp(F.PRO.termYrs, w), { label: 'If term, # of years?', ask: true, type: 'num', who: w, reg: 'Term years' })}${inp(sp(F.PRO.company, w), { label: '&ldquo;What company?&rdquo;', ask: true, who: w, reg: 'Company' })}${inp(sp(F.PRO.cost, w), { label: '&ldquo;How much do you pay each month for it?&rdquo;', ask: true, type: 'money', who: w, reg: 'Monthly cost of plan' })}</div>
@@ -3524,6 +3566,7 @@ a{color:var(--tea);font-weight:600}
           <div class="depfoot" style="margin-left:0"><button type="button" class="btn sm ghost" data-plan-add="${w}">+ Add another plan</button><span class="tip" style="margin-left:10px">Extra plans add to what they already have and print in Notes.</span></div>
           ${Q('What are your thoughts on the plan you have?', '(Dissatisfied? Who helped them get it?)')}
           ${inp(sp(F.PRO.thoughts[0], w), { area: true, rows: 2, who: w, reg: 'Thoughts on current plan' })}
+          </div>
           <h3>DIME: how much protection is needed</h3>
           ${say('The industry recommends using the DIME method to determine how much protection is needed, so if we add up...', true)}
           <div class="dime">
@@ -3728,7 +3771,7 @@ a{color:var(--tea);font-weight:600}
     const k = r.carriers[open], guide = F.UW_GUIDES[k.name];
     const pill = (cls, t) => `<span class="uwpill t-${t}">${esc(cls)}</span>`;
     const prods = k.products ? k.products.map((p) => `<div class="uwprod"><span>${esc(p.n)}</span>${pill(p.cls, p.tone)}</div>`).join('') : `<div class="uwprod"><span>${open === 'nw' ? 'All products except Whole Life' : 'Best possible class'}</span>${pill(k.cls, k.tone)}</div>`;
-    const termAmt = F.num(S[sp(F.PRO.outside, w)]);
+    const termAmt = F.num(F.counted(S)[sp(F.PRO.outside, w)]);
     const tip = open === 'nw' && /term/i.test(String(S[sp(F.PRO.type, w)] || '')) && termAmt
       ? `<p class="uwwhy uwtip">They already have $${F.fmt(termAmt)} of term. Nationwide Term + Perm can turn up to that amount into permanent coverage with no new medical, if the term is under 3 years old and was issued Preferred or Standard, not rated.</p>` : '';
     panel.innerHTML = `${prods}
@@ -3781,6 +3824,14 @@ a{color:var(--tea);font-weight:600}
         const need = c[sp(F.PRO.dTotal, w)], have = c['cov_' + w];
         gap.innerHTML = need ? `<span>Has <b>$${F.fmt(have)}</b></span><span>&middot;</span><span>Gap <b class="${c['gap_' + w] ? 'bad' : ''}">$${F.fmt(c['gap_' + w])}</b></span>` : '';
       }
+      // life insurance Yes / No: a No closes its amount box, No to both skips down to DIME
+      const typing = document.activeElement && document.activeElement.closest(`.col-${w} .covamt`);
+      for (const which of ['job', 'outside']) {
+        const a = F.hasCov(S, which, w), box = $(`[data-covamt="${which}${w}"]`);
+        $$(`[data-seg="${F.covKey(which, w)}"] button`).forEach((b) => b.classList.toggle('on', b.dataset.v === a));
+        if (box) box.hidden = a === 'N' && box !== typing;
+      }
+      { const cp = $(`[data-covplan="${w}"]`); if (cp) cp.hidden = F.noCov(S, w) && !typing; }
       // term vs perm: the script opens only when they say they are not familiar
       { const fs = $(`[data-famscript="${w}"]`); if (fs) fs.hidden = S['_fam' + w] !== 'N'; }
       // extra old retirement accounts: same idea
@@ -3976,7 +4027,7 @@ a{color:var(--tea);font-weight:600}
     let tot = 0, got = 0;
     for (const s of SECTIONS) {
       const sec = document.getElementById(s.id); if (!sec) continue;
-      let keys = $$('[data-k],[data-seg],[data-bool],[data-multi]', sec).filter((el) => (hasSpouse() || !el.closest('.col-s, [data-spouse-row]')) && !el.closest('[data-noring]') && !el.closest('[data-dep][hidden]') && !el.closest('[data-xdebt][hidden]') && !el.closest('[data-plan][hidden]') && !el.closest('[data-old][hidden]')).map((el) => el.dataset.k || el.dataset.seg || el.dataset.bool || el.dataset.multi);
+      let keys = $$('[data-k],[data-seg],[data-bool],[data-multi]', sec).filter((el) => (hasSpouse() || !el.closest('.col-s, [data-spouse-row]')) && !el.closest('[data-noring]') && !el.closest('[data-dep][hidden]') && !el.closest('[data-xdebt][hidden]') && !el.closest('[data-plan][hidden]') && !el.closest('[data-old][hidden]') && !el.closest('[data-covamt][hidden], [data-covplan][hidden]')).map((el) => el.dataset.k || el.dataset.seg || el.dataset.bool || el.dataset.multi);
       keys = [...new Set(keys)];
       const filled = keys.filter((k) => S[k] !== undefined && S[k] !== '' && S[k] !== false).length;
       tot += keys.length; got += filled;
@@ -4026,6 +4077,7 @@ a{color:var(--tea);font-weight:600}
     if (el.dataset.t === 'state') v = stateCode(v) || v.trim();
     if (el.dataset.t === 'pct' || el.dataset.t === 'num') v = v.replace(/[%\s,]/g, '');
     if (v !== el.value) { el.value = v; S[k] = v; save(); update(); }
+    if (el.closest('.covamt')) setTimeout(update); // a typed "none" closes the box once they leave it
   });
   document.addEventListener('focusin', (e) => { const col = e.target.closest && e.target.closest('.col'); if (col) setSpeaker(col.dataset.w, true); });
   document.addEventListener('click', (e) => {
@@ -4076,7 +4128,17 @@ a{color:var(--tea);font-weight:600}
     const b = e.target.closest('button');
     const g = b && b.parentElement && b.parentElement.closest('[data-seg]');
     if (g && b.dataset.v !== undefined) {
-      const k = g.dataset.seg; S[k] = S[k] === b.dataset.v ? '' : b.dataset.v; save(); paint([k]);
+      const k = g.dataset.seg; S[k] = S[k] === b.dataset.v ? '' : b.dataset.v;
+      // Yes on a coverage question: clear a leftover "None" and go to the amount
+      const cov = /^_has(Job|Out)([ps])$/.exec(k);
+      if (cov) {
+        const ak = sp(F.PRO[cov[1] === 'Job' ? 'job' : 'outside'], cov[2]);
+        if (S[k] !== 'N' && F.NONE.test(String(S[ak] || '').trim())) S[ak] = '';
+        save(); paint([k, ak]); setSpeaker(cov[2], true);
+        if (S[k] === 'Y') { const t = $(`[data-k="${CSS.escape(ak)}"]`); if (t) t.focus(); }
+        return;
+      }
+      save(); paint([k]);
       const col = g.closest('.col'); if (col) setSpeaker(col.dataset.w, true);
       if (g.dataset.focus && S[k]) { const w = col ? col.dataset.w : 'p'; const tgt = $(`[data-k="${CSS.escape(sp({ b: F.INC.biw, s: F.INC.semi, w: F.INC.week, m: F.INC.month }[S[k]], w))}"]`); if (tgt) tgt.focus(); }
       if (k === EXP_.choice[0] && (S[k] === 'more' || S[k] === 'less')) { const t = $(`[data-k="${CSS.escape(S[k] === 'more' ? EXP_.morePct : EXP_.lessPct)}"]`); if (t) setTimeout(() => t.focus(), 30); }
@@ -4127,6 +4189,13 @@ a{color:var(--tea);font-weight:600}
         if (a.mode === 'append' && S[a.key]) S[a.key] = S[a.key] + (a.key === F.NOTES[0] ? '\n' : '; ') + a.value;
         else S[a.key] = a.value;
         keys.push(a.key);
+        // coverage heard in the bar answers its Yes / No too
+        for (const w of ['p', 's']) {
+          const which = a.key === sp(F.PRO.job, w) ? 'job' : a.key === sp(F.PRO.outside, w) || F.planKeys(w).includes(a.key) ? 'outside' : '';
+          if (!which) continue;
+          const ck = F.covKey(which, w); if (!(ck in prev)) prev[ck] = S[ck];
+          S[ck] = F.NONE.test(String(a.value).trim()) ? 'N' : 'Y';
+        }
         items.push(a.key === F.NOTES[0] ? `Notes: ${a.value}` : `${a.label}: ${isMoneyKey(a.key) && a.value !== 'None' ? '$' : ''}${show(a.value)}`);
       }
     }
@@ -4161,6 +4230,9 @@ a{color:var(--tea);font-weight:600}
   function jump(k) {
     const el = $(`[data-k="${CSS.escape(k)}"]`) || $(`[data-seg="${CSS.escape(k)}"]`) || $(`[data-bool="${CSS.escape(k)}"]`) || $(`[data-mk="${CSS.escape(k)}"]`);
     if (!el) return;
+    // skipped by a No: land on that Yes / No question instead
+    const cv = el.closest('[data-covamt][hidden], [data-covplan][hidden]');
+    if (cv) { const cw = cv.closest('.col').dataset.w; return jump(F.covKey(cv.dataset.covamt === 'job' + cw ? 'job' : 'outside', cw)); }
     const dep = el.closest('[data-dep]'); if (dep && dep.hidden) { S._depShow = +dep.dataset.dep + 1; deps(); }
     const xd = el.closest('[data-xdebt]'); if (xd && xd.hidden) { S._debtShow = +xd.dataset.xdebt + 1; debts(); }
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });

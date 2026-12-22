@@ -540,6 +540,7 @@ a{color:var(--tea);font-weight:600}
 .famscript[hidden]{display:none}
 .yesmore{margin:4px 0 10px}
 .yesmore[hidden]{display:none}
+.covamt{margin-top:12px}
 /* "came to mind" names, right under that question */
 .intros.near{margin:2px 0 14px}
 .ev .intros.near{grid-column:1/-1;margin:4px 0 2px}

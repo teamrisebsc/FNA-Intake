@@ -218,7 +218,39 @@
   const eduPer = (st) => num(st._eduPer) || 100000;
   const eduAuto = (st) => kidsCount(st) * eduPer(st);
 
+  /* "Do you have life insurance?" Yes / No for each person: which = 'job' or 'outside'.
+     The tap lives in an app-only key. With no tap, what is already in the boxes answers it. */
+  const covKey = (which, w) => (which === 'job' ? '_hasJob' : '_hasOut') + w;
+  const NONE = /^(none|no|n\/a|\$?0)$/i;
+  const planKeys = (w) => [PRO.type, PRO.termYrs, PRO.company, PRO.cost, PRO.howLong].map((n) => sp(n, w));
+  function hasCov(st, which, w) {
+    const tap = st[covKey(which, w)];
+    if (tap === 'Y' || tap === 'N') return tap;
+    const has = (k) => String(st[k] || '').trim();
+    const t = has(sp(PRO[which], w));
+    if (t) return NONE.test(t) ? 'N' : 'Y';
+    if (which === 'outside' && (planKeys(w).some(has) || EXTRA_PLANS[w].some((x) => has(x.amt)))) return 'Y';
+    return '';
+  }
+  // No to both: the questions about the plan they have are skipped
+  const noCov = (st, w) => hasCov(st, 'job', w) === 'N' && hasCov(st, 'outside', w) === 'N';
+  /* What counts: a No sets aside anything typed under it (the screen keeps it in case they
+     change their mind), so the math, the PDF and the MyWFG sheet all read None. */
+  function counted(st) {
+    const o = Object.assign({}, st);
+    for (const w of ['p', 's']) {
+      for (const which of ['job', 'outside']) {
+        const k = sp(PRO[which], w);
+        if (hasCov(st, which, w) === 'N') o[k] = 'None';
+        else if (st[covKey(which, w)] === 'Y' && !String(st[k] || '').trim()) o[k] = 'Yes';
+      }
+      if (noCov(st, w)) [...planKeys(w), ...PRO.thoughts.map((n) => sp(n, w)), ...EXTRA_PLANS[w].flatMap((x) => [x.amt, x.type, x.company, x.cost, x.had])].forEach((k) => { o[k] = ''; });
+    }
+    return o;
+  }
+
   function compute(st, hasSpouse = true) {
+    st = counted(st);
     const c = {};
     for (const w of ['p', 's']) {
       const g = (n) => num(st[sp(n, w)]);
@@ -285,6 +317,7 @@
 
   /* Build the full PDF value set: {texts:{name:{value,display}}, checks:[names], groups:[{names,text}], show:[names]} */
   function toPdfSpec(st, hasSpouse = true) {
+    st = counted(st);
     // no spouse: anything typed in a spouse box before the switch was turned off stays off the paper
     if (!hasSpouse) {
       const P = PEOPLE[1], gone = new Set([P.name, P.sex, P.sexF, P.age, ...P.dob]);
@@ -449,6 +482,11 @@
       if (used.has(k) || calc.has(k) || typeof v !== 'string' || !v.trim()) continue;
       st[k] = MONEY.has(k) && /^\s*-?\$?\s*[\d,]*\.?\d+\s*[km]?\s*$/i.test(v) ? fmt(num(v)) : v;
     }
+    // "None" and "Yes" on the coverage lines go back to the Yes / No taps
+    for (const w of ['p', 's']) for (const which of ['job', 'outside']) {
+      const k = sp(PRO[which], w), t = String(st[k] || '').trim();
+      if (NONE.test(t) || /^yes$/i.test(t)) { st[covKey(which, w)] = NONE.test(t) ? 'N' : 'Y'; st[k] = ''; }
+    }
     // keep a typed education amount only if it differs from the 100K-per-kid default
     for (const w of ['p', 's']) {
       const k = sp(PRO.dEdu, w);
@@ -457,5 +495,5 @@
     return st;
   }
 
-  root.FNA = { DEPS, EXTRA_DEPS, EXTRA_OLD, EXTRA_PLANS, UW_GUIDES, depFlag, EDU_PRESETS, EXTRA_DEBTS, ALL_DEBTS, eduPer, sp, PEOPLE, RET_ROWS, RET, INC, PRO, DEBT_ROWS, GOALS, PROTECT_Q, EXP, COMMIT, commitText, EVENTS, INTRO_ROWS, PARTNER, introCount, theirEvents, RETURN, NOTES, RECS, HEADER, CHOICES, DATES, GROUPS, MONEY, PAGE4, num, fmt, compute, ageFrom, toPdfSpec, fromPdfValues, eduAuto };
+  root.FNA = { covKey, planKeys, hasCov, noCov, counted, NONE, DEPS, EXTRA_DEPS, EXTRA_OLD, EXTRA_PLANS, UW_GUIDES, depFlag, EDU_PRESETS, EXTRA_DEBTS, ALL_DEBTS, eduPer, sp, PEOPLE, RET_ROWS, RET, INC, PRO, DEBT_ROWS, GOALS, PROTECT_Q, EXP, COMMIT, commitText, EVENTS, INTRO_ROWS, PARTNER, introCount, theirEvents, RETURN, NOTES, RECS, HEADER, CHOICES, DATES, GROUPS, MONEY, PAGE4, num, fmt, compute, ageFrom, toPdfSpec, fromPdfValues, eduAuto };
 })(typeof window !== 'undefined' ? window : globalThis);
